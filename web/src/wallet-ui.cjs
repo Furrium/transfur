@@ -160,6 +160,17 @@ function stopSigner() {
   requests.clear();
 }
 
+function signerError(detail) {
+  const message = typeof detail === 'string'
+    ? detail : (detail && typeof detail.message === 'string' ? detail.message : '');
+  const error = new Error(message || 'The local signer could not complete this operation.');
+  if (detail && typeof detail === 'object') {
+    if (typeof detail.code === 'string') error.code = detail.code;
+    if (detail.params && typeof detail.params === 'object') error.params = detail.params;
+  }
+  return error;
+}
+
 function signer(type, payload = {}) {
   if (!worker) {
     worker = new Worker('/signer.js', {name: 'transfur-local-signer'});
@@ -167,7 +178,7 @@ function signer(type, payload = {}) {
       const request = requests.get(data.id);
       if (!request) return;
       requests.delete(data.id);
-      if (data.error) request.reject(data.error);
+      if (data.error) request.reject(signerError(data.error));
       else request.resolve(data.value);
     };
     worker.onerror = () => {

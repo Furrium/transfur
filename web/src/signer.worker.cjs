@@ -40,7 +40,15 @@ self.addEventListener('message', async ({data: {id, type, payload}}) => {
     wallet = {rings, addresses, changeRing, networkName: opened.networkName, maturity: opened.maturity};
     respond({addresses, receiveAddresses, vault, backup: type === 'create' ? phrase : undefined});
   } catch (error) {
-    respond(null, error instanceof Error ? error.message : 'The local signer could not complete this operation.');
+    // Structured clone drops custom Error fields, so carry the translation
+    // code across the worker boundary explicitly.
+    respond(null, {
+      message: error instanceof Error
+        ? error.message
+        : 'The local signer could not complete this operation.',
+      code: typeof error?.code === 'string' ? error.code : undefined,
+      params: error?.params && typeof error.params === 'object' ? error.params : undefined
+    });
   } finally {
     busy = false;
   }
