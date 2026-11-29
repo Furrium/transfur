@@ -1,0 +1,41 @@
+[Unit]
+Description=Isolated Handshake mainnet SPV for Transfur browser wallet
+After=network-online.target
+Wants=network-online.target
+ConditionPathIsDirectory=/opt/transfur-web-wallet/web
+StartLimitIntervalSec=600
+StartLimitBurst=5
+
+[Service]
+Type=simple
+User=transfur-spv
+Group=transfur-spv
+WorkingDirectory=/opt/transfur-web-wallet/web
+Environment=NODE_BACKEND=js
+Environment=NODE_ENV=production
+Environment=TRANSFUR_MAINNET_SPV_PREFIX=/var/lib/transfur-mainnet-spv
+Environment=TRANSFUR_MAINNET_SPV_PORT=18446
+Environment=TRANSFUR_WEB_PUBLIC_ORIGIN=https://hns.568131.xyz
+ExecStart=/usr/local/bin/node /opt/transfur-web-wallet/web/mainnet-spv.cjs
+Restart=on-failure
+RestartSec=10
+UMask=0077
+StateDirectory=transfur-mainnet-spv
+StateDirectoryMode=0700
+LimitNOFILE=65536
+NoNewPrivileges=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectSystem=strict
+ProtectHome=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK
+RestrictSUIDSGID=yes
+LockPersonality=yes
+CapabilityBoundingSet=
+AmbientCapabilities=
+
+[Install]
+WantedBy=multi-user.target

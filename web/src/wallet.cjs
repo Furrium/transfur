@@ -10,6 +10,7 @@ const Network = require('hsd/lib/protocol/network');
 const policy = require('hsd/lib/protocol/policy');
 const {parseAmount} = require('./units.cjs');
 const {isSpendable, validateCoins} = require('./coins.cjs');
+const {i18nError} = require('./i18n.cjs');
 
 const NETWORKS = new Map([['regtest', Network.get('regtest')], ['main', Network.get('main')]]);
 function networkFor(name) {
@@ -26,16 +27,34 @@ function newPhrase() {
   return new Mnemonic({bits: 128, language: 'english'}).getPhrase();
 }
 
+function normalizePhrase(phrase) {
+  if (typeof phrase !== 'string' || phrase.length > 240)
+    throw i18nError('error.phraseFormat');
+
+  const clean = phrase.normalize('NFKD').toLowerCase()
+    // Remove invisible formatting marks sometimes introduced by rich-text copy/paste.
+    .replace(/[\u00ad\u034f\u061c\u180e\u200b-\u200f\u202a-\u202e\u2060-\u206f\ufeff]/g, '')
+    // Accept common separators and numbered word lists, but never extra words.
+    .replace(/[,，、;；:：|•·]+/g, ' ')
+    .replace(/(?:^|\s)\d{1,2}[.)、]\s*/g, ' ')
+    .trim().replace(/\s+/g, ' ');
+
+  const words = clean ? clean.split(' ') : [];
+  if (words.length !== 12)
+    throw i18nError('error.phraseWordCount', {count: words.length});
+  if (!words.every(word => /^[a-z]+$/.test(word)))
+    throw i18nError('error.phraseCharacters');
+  return words.join(' ');
+}
+
 function parsePhrase(phrase) {
-  if (typeof phrase !== 'string' || phrase.length > 240) throw new Error('Enter a 12-word English recovery phrase.');
-  const clean = phrase.trim().toLowerCase().replace(/\s+/g, ' ');
-  if (!/^[a-z]+(?: [a-z]+){11}$/.test(clean)) throw new Error('Enter a 12-word English recovery phrase.');
+  const clean = normalizePhrase(phrase);
   let mnemonic;
   try { mnemonic = Mnemonic.fromPhrase(clean); } catch {
-    throw new Error('Invalid recovery phrase or checksum.');
+    throw i18nError('error.phraseChecksum');
   }
   if (mnemonic.language !== 'english' || mnemonic.bits !== 128) {
-    throw new Error('This wallet supports 12-word English recovery phrases only.');
+    throw i18nError('error.phraseUnsupported');
   }
   return mnemonic;
 }
@@ -61,11 +80,12 @@ function openWallet(phrase, networkName = 'regtest') {
 }
 
 function recipientAddress(recipient, network) {
-  const label = network.type === 'main' ? 'mainnet' : 'regtest';
-  if (typeof recipient !== 'string' || recipient.length > 120) throw new Error(`Enter a valid ${label} address.`);
+  const mainnet = network.type === 'main';
+  if (typeof recipient !== 'string' || recipient.length > 120)
+    throw i18nError(mainnet ? 'error.addressFormatMain' : 'error.addressFormatRegtest');
   let address;
   try { address = Address.fromString(recipient.trim(), network); } catch {
-    throw new Error(`Enter a valid ${label} address (${network.type === 'main' ? 'hs1' : 'rs1'}…).`);
+    throw i18nError(mainnet ? 'error.addressPrefixMain' : 'error.addressPrefixRegtest');
   }
   if (address.isNull() || !(address.isPubkeyhash() || address.isScripthash())) {
     throw new Error('Unsupported recipient address.');

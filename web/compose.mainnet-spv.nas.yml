@@ -1,0 +1,22 @@
+services:
+  mainnet-spv:
+    build:
+      context: .
+      dockerfile: Dockerfile.mainnet-spv
+    image: transfur-mainnet-spv:nas
+    container_name: transfur-mainnet-spv
+    network_mode: host
+    restart: unless-stopped
+    user: "${NAS_UID:-1027}:${NAS_GID:-100}"
+    environment:
+      NODE_BACKEND: js
+      TRANSFUR_WEB_NETWORK: main
+      TRANSFUR_MAINNET_SPV_PREFIX: /var/lib/transfur-mainnet-spv
+      # DSM's Tailscale package runs tailscaled with --tun=userspace-networking,
+      # so the NAS has no tailscale0 address to bind. Inbound tailnet TCP is
+      # forwarded to loopback; binding 127.0.0.1 keeps the gateway off the LAN.
+      TRANSFUR_MAINNET_SPV_HOST: 127.0.0.1
+      TRANSFUR_MAINNET_SPV_PORT: "18446"
+      TRANSFUR_WEB_PUBLIC_ORIGIN: https://hns.568131.xyz
+    volumes:
+      - ${NAS_SPV_DATA_DIR:?Set NAS_SPV_DATA_DIR to a NAS-local directory}:/var/lib/transfur-mainnet-spv

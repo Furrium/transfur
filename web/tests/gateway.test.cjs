@@ -15,6 +15,8 @@ const Coin = require('hsd/lib/primitives/coin');
 const KeyRing = require('hsd/lib/primitives/keyring');
 const MTX = require('hsd/lib/primitives/mtx');
 const {types} = require('hsd/lib/covenants/rules');
+const Network = require('hsd/lib/protocol/network');
+const {startGateway} = require('../gateway.cjs');
 
 const NETWORK = 'regtest';
 
@@ -130,6 +132,31 @@ test('loopback navigation allows exact top-level document links without weakenin
   assert.equal(options.status, 405);
   assert.equal(options.headers.allow, 'POST');
   assert.equal(options.headers['access-control-allow-origin'], undefined);
+});
+
+test('reverse-proxy mode accepts only its configured public authority and origin', {timeout: 10000}, async t => {
+  const node = {opened: true, network: Network.get(NETWORK), chain: {height: 0}};
+  const publicOrigin = 'https://wallet.example';
+  const service = await startGateway({node, port: 0, publicOrigin, distDir: await staticFixture(t)});
+  t.after(() => service.close());
+  assert.equal(service.origin, publicOrigin);
+  assert.match(service.listenOrigin, /^http:\/\/127\.0\.0\.1:\d+$/);
+
+  const headers = {Host: 'wallet.example', Origin: publicOrigin};
+  const status = await request(service.listenOrigin, '/api/status', {headers});
+  assert.equal(status.status, 200);
+  assert.equal(JSON.parse(status.body).network, NETWORK);
+  assert.equal((await request(service.listenOrigin, '/api/status', {
+    headers: {...headers, Origin: 'https://evil.example'}
+  })).status, 403);
+  assert.equal((await request(service.listenOrigin, '/api/status', {
+    headers: {...headers, Host: 'spoof.wallet.example'}
+  })).status, 403);
+  assert.equal((await request(service.listenOrigin, '/api/status', {
+    headers: {Host: 'wallet.example', Origin: publicOrigin, 'X-Forwarded-Host': 'evil.example'}
+  })).status, 200);
+  await assert.rejects(startGateway({node, port: 0, publicOrigin: 'https://wallet.example/path'}),
+    /exact HTTP\(S\) origin/);
 });
 
 test('disposable regtest funds a mature coin and validates full signed NONE payments', {timeout: 10000}, async t => {

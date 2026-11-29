@@ -1,0 +1,11 @@
+{
+  "name": "transfur-mainnet-spv-service",
+  "version": "0.1.0",
+  "private": true,
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "hsd": "git+https://github.com/handshake-org/hsd.git#8a4da8ca939deafb9fcfd8a732e4c16870f278f7"
+  }
+}

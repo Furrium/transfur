@@ -45,7 +45,8 @@ test('BIP39 checksums and regtest receive/change derivation are enforced', () =>
   const generated = newPhrase();
   assert.equal(generated.split(' ').length, 12);
   assert.equal(openWallet(generated).phrase, generated);
-  assert.throws(() => openWallet('abandon '.repeat(12)), /checksum/);
+  assert.throws(() => openWallet('abandon '.repeat(12)), error =>
+    error.code === 'error.phraseChecksum');
   const {addresses, receiveAddresses, changeRing} = openWallet(phrase);
   assert.equal(receiveAddresses.length, 20);
   assert.equal(addresses.length, 40);
@@ -53,6 +54,16 @@ test('BIP39 checksums and regtest receive/change derivation are enforced', () =>
   assert.deepEqual(addresses.slice(0, 20), receiveAddresses);
   assert.equal(addresses[20], changeRing.getAddress().toString('regtest'));
   assert.deepEqual(openWallet(phrase.toUpperCase()).addresses, addresses);
+  const numbered = phrase.split(' ').map((word, index) => `${index + 1}. ${word}`).join('\n');
+  const commaSeparated = phrase.replaceAll(' ', '， ');
+  const invisibleMark = phrase.replace('abandon', 'ab\u200bandon');
+  assert.deepEqual(openWallet(numbered).addresses, addresses);
+  assert.deepEqual(openWallet(commaSeparated).addresses, addresses);
+  assert.deepEqual(openWallet(invisibleMark).addresses, addresses);
+  assert.throws(() => openWallet(`${phrase} extra`), error =>
+    error.code === 'error.phraseWordCount' && error.params.count === 13);
+  assert.throws(() => openWallet(phrase.replace('about', 'about!')),
+    error => error.code === 'error.phraseCharacters');
   assert.ok(addresses.every(address => /^rs1/.test(address)));
 });
 
@@ -67,6 +78,9 @@ test('mainnet derivation, recipient validation and vaults stay separate from reg
   const prepared = await prepareTransfer({wallet: openWallet(phrase, 'main'), recipient,
     amount: '1', height: 200, coins: [coin]});
   assert.match(prepared.review.recipient, /^hs1/);
+  await assert.rejects(prepareTransfer({wallet: openWallet(phrase, 'main'),
+    recipient: KeyRing.generate().getAddress().toString('regtest'), amount: '1',
+    height: 200, coins: [coin]}), error => error.code === 'error.addressPrefixMain');
   const vault = await encryptMnemonic(phrase, 'mainnet password 2026', 'main');
   assert.equal(vault.network, 'main');
   assert.equal(await decryptMnemonic(vault, 'mainnet password 2026', 'main'), phrase);
@@ -83,7 +97,8 @@ test('transaction review applies network, ownership, maturity, dust and fee cons
   await assert.rejects(prepareTransfer({...draft, height: 8}), /No confirmed, mature funds/);
   await assert.rejects(prepareTransfer({...draft, coins: [coin, coin]}), /duplicate/);
   await assert.rejects(prepareTransfer({...draft, coins: [{...coin, address: recipient}]}), /does not match/);
-  await assert.rejects(prepareTransfer({...draft, recipient: ring.getAddress().toString('main')}), /regtest address/);
+  await assert.rejects(prepareTransfer({...draft, recipient: ring.getAddress().toString('main')}),
+    error => error.code === 'error.addressPrefixRegtest');
   await assert.rejects(prepareTransfer({...draft, amount: '0.000001'}), /too small/);
   await assert.rejects(prepareTransfer({...draft, amount: '4'}), /Not enough/);
   const prepared = await prepareTransfer(draft);

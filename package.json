@@ -9,6 +9,7 @@
     "build:web-wallet": "webpack --config web/webpack.config.cjs",
     "start:web-wallet": "node web/regtest.cjs serve",
     "start:web-mainnet": "node web/mainnet.cjs",
+    "start:web-mainnet-spv": "node web/mainnet-spv.cjs",
     "test:web-wallet": "node --test web/tests/*.test.cjs",
     "test:web-wallet:browser": "node web/tests/browser.e2e.cjs && node web/tests/mainnet-ui.e2e.cjs",
     "build-renderer": "cross-env NODE_ENV=production webpack --config ./configs/webpack.config.renderer.prod.babel.js",

@@ -55,3 +55,6 @@ SHA512SUMS*.txt
 # Local environment overrides
 .env
 .env.*
+
+# Playwright CLI scratch sessions
+.playwright-cli/

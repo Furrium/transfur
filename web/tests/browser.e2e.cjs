@@ -31,7 +31,7 @@ async function main() {
   let browser;
   try {
     browser = await chromium.launch({headless: true, channel: process.env.TRANSFUR_BROWSER_CHANNEL || undefined});
-    const context = await browser.newContext({viewport: {width: 320, height: 740}, hasTouch: true, isMobile: true});
+    const context = await browser.newContext({viewport: {width: 320, height: 740}, hasTouch: true, isMobile: true, locale: 'en-US'});
     const requests = [];
     await context.route('**/*', route => {
       const request = route.request();
@@ -43,7 +43,6 @@ async function main() {
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
     await page.goto(service.origin);
-    await page.locator('[data-language="en"]').click();
     const password = 'regtest8';
     const id = name => page.locator(`#${name}`);
     await id('new-password').fill(password);
@@ -55,6 +54,7 @@ async function main() {
     await id('backup-saved').check();
     await id('backup-done').click();
     await visible(id('receive-address'));
+    assert.equal(await id('network-notice').isVisible(), true);
     await text(id('chain-state'), 'Regtest · block 0');
     assert.equal(await id('backup-words').locator('li').count(), 0);
     const receive = await id('receive-address').textContent();
@@ -67,13 +67,17 @@ async function main() {
       const root = getComputedStyle(document.documentElement);
       const button = getComputedStyle(document.querySelector('#prepare'));
       const panel = getComputedStyle(document.querySelector('.receive'));
-      return [root.backgroundColor, panel.backgroundColor, button.backgroundColor, button.borderRadius];
-    }), ['rgb(8, 11, 17)', 'rgb(17, 22, 31)', 'rgb(92, 255, 208)', '999px']);
-    await page.locator('[data-language="zh-CN"]').click();
+      const input = getComputedStyle(document.querySelector('#recipient'));
+      const select = getComputedStyle(document.querySelector('#receive-select'));
+      return [root.backgroundColor, panel.backgroundColor, button.backgroundColor, button.borderRadius,
+        input.backgroundColor, input.borderRadius, select.backgroundColor];
+    }), ['rgb(8, 11, 17)', 'rgb(17, 22, 31)', 'rgb(92, 255, 208)', '999px',
+      'rgb(5, 8, 13)', '8px', 'rgb(5, 8, 13)']);
+    await id('language-toggle').click();
     assert.match(await page.locator('[data-i18n="balance.title"]').textContent(), /可用余额/);
     assert.match(await id('receive-select').locator('option').first().textContent(), /地址 1\/20/);
     assert.match(await id('recovery-scope').textContent(), /前 20 个找零地址/);
-    await page.locator('[data-language="en"]').click();
+    await id('language-toggle').click();
 
     await service.fund(receive);
     await id('refresh').click();
@@ -84,7 +88,7 @@ async function main() {
     await id('recipient').fill(KeyRing.generate().getAddress().toString('main'));
     await id('amount').fill('2.5');
     await id('prepare').click();
-    await text(id('message'), 'Enter a valid regtest address (rs1…).');
+    await text(id('message'), 'Enter a valid regtest address beginning with rs1…');
     assert.equal(await id('review').isVisible(), false);
     await id('recipient').fill(recipient);
     await id('prepare').click();

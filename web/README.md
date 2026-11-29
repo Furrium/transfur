@@ -98,28 +98,98 @@ limits before hosting for anyone else. This version has not been deployed.
 - Recent activity comes from a capped, indexed history view. Pending rows,
   confirmations and immature rewards are displayed; incomplete input data is
   never guessed into a direction, and a capped result is labelled as truncated.
-- A trusted index provides balances, history and coin metadata; this client is
-  not an SPV verifier. The server sees public queried addresses and signed
-  transactions, not the phrase or password. Clearing browser data can remove the
-  local vault; the phrase is the only recovery method.
+- Balances and history are based on the selected node mode. In FullNode mode,
+  the service uses locally indexed chain data. In SPV mode, it uses HSD's
+  `SPVNode` plus a watch-only WalletDB; SPV does not perform the FullNode's full
+  consensus/UTXO validation. Treat peer-derived data as less authoritative than a
+  fully validated local FullNode and compare after the FullNode catches up. The
+  server sees only the six public watched addresses and signed transactions, not
+  the phrase, private key, password, or account xpub. Clearing browser data can
+  remove the local vault; the phrase is the only recovery method.
 
-## Mainnet preview (only after a full sync)
+## Mainnet Web wallet
 
-The same static wallet can run against mainnet when the API is started with
-`TRANSFUR_WEB_NETWORK=main`. It uses `hs1…` addresses, mainnet coinbase maturity,
-a separate browser vault (`transfur-mainnet-wallet`) and the `MAINNET` label.
+The mainnet browser wallet uses `hs1…` addresses, mainnet maturity rules, a
+separate browser vault (`transfur-mainnet-wallet`) and the `MAINNET` label. It
+keeps the existing five receive plus one change address scope. To start the
+separate SPV service locally, build the browser assets and choose a brand-new,
+private persistent prefix. Never point it at the syncing FullNode directory:
 
 ```sh
-# The node needs a fully synced main directory with both indexes.
-TRANSFUR_MAINNET_PREFIX=/path/to/mainnet-profile \
-  npm run start:web-mainnet
-# Open http://127.0.0.1:18445
+npm run build:web-wallet
+TRANSFUR_MAINNET_SPV_PREFIX=/private/path/transfur-mainnet-spv \
+TRANSFUR_WEB_PUBLIC_ORIGIN=https://wallet.example \
+  npm run start:web-mainnet-spv
+# The gateway listens on http://127.0.0.1:18446 by default.
 ```
 
-The server creates no management RPC and binds the wallet API to loopback only.
-Do not expose it publicly. Do not use it until the local node reports the mainnet
-tip and you have tested with a tiny amount; this browser wallet has not been
-audited for real funds. The serverless adapter is still regtest-only.
+For a minimal Linux production install made with
+`npm ci --omit=dev --ignore-scripts`, build HSD's required LevelDB native
+binding explicitly with `npm rebuild bdb --foreground-scripts`. This needs
+Node.js 22 headers, Python, make and a C++ compiler. `NODE_BACKEND=js` keeps
+bcrypto on its JavaScript backend; the LevelDB binding is still required by
+WalletDB.
+
+### Synology NAS SPV deployment
+
+`Dockerfile.mainnet-spv` and `compose.mainnet-spv.nas.yml` provide a Node.js 22
+container for DSM Container Manager. Set `NAS_SPV_DATA_DIR` to a **NAS-local**
+directory (not an SMB-mounted database). DSM's Tailscale package runs
+`tailscaled --tun=userspace-networking`, so the NAS never gets a `tailscale0`
+address: binding the tailnet IPv4 fails with `EADDRNOTAVAIL`. Bind the gateway to
+loopback instead — userspace netstack forwards inbound tailnet TCP to loopback,
+which keeps the port unreachable from the NAS LAN address. HSD management and
+wallet RPC listeners remain disabled. If DSM cannot reach the container
+registry, build the image on a connected Linux x86_64 machine, transfer it to the
+NAS, and load it with `docker load` before starting Compose with `--no-build`.
+Keep the existing VPS SPV and public proxy unchanged until the NAS SPV has
+caught up and passed end-to-end verification.
+
+The SPV prefix is marked and must not overlap either configured FullNode prefix.
+Keep it persistent across restarts, restrict filesystem permissions, and do not
+expose HSD management RPC or wallet HTTP interfaces. The gateway binds to
+loopback. For a public deployment, set `TRANSFUR_WEB_PUBLIC_ORIGIN` to the exact
+HTTPS origin and have the reverse proxy preserve the browser `Origin` while
+forwarding the matching public `Host`; the gateway accepts no forwarded-origin
+or forwarded-host trust headers. Serve the wallet site and `/api/*` through the
+same origin. `web/package.json` and its lockfile provide a small production
+runtime containing only HSD, separate from the desktop application's
+`node_modules`. SPV coin queries scan at most 4,096 account credit records per
+request and fail explicitly above that bound rather than allocating an unbounded UTXO list. The
+SPV route validates locally constructed signed payments against individually
+looked-up tracked unspent wallet coins, but `SPVNode.sendTX()` is only a relay
+attempt; it is not evidence that peers accepted or confirmed a transaction.
+Persisted wallets are re-enrolled from the browser and request a fresh historical
+scan after a process restart; until the scan completes, balances/history remain
+unavailable.
+
+When the existing FullNode completes sync, verify its height and indexes first.
+Then switch the reverse-proxy/API data source deliberately and retain the SPV
+prefix until the switch is verified. No mainnet node was started as part of
+local tests; use regtest or synthetic fixtures for development. This wallet is
+not audited for real funds.
+
+### Cutover and rollback
+
+Enrolling a new watch-only set rewinds the SPV header chain to genesis and
+replays it, so verify readiness before touching the proxy: `/api/status` must
+report `syncing:false`, and `POST /api/watch` for the same address set must
+report `status:"ready"`. Then switch only the proxy upstream and keep the old
+SPV service running:
+
+```sh
+conf=/www/server/panel/vhost/nginx/hns.568131.xyz.conf
+cp -p "$conf" "$conf.bak.$(date +%Y%m%d-%H%M%S)"
+sed -i 's#proxy_pass http://127.0.0.1:18446;#proxy_pass http://100.74.87.2:18446;#' "$conf"
+/www/server/nginx/sbin/nginx -t && /www/server/nginx/sbin/nginx -s reload
+curl -sS --resolve hns.568131.xyz:443:127.0.0.1 https://hns.568131.xyz/api/status
+```
+
+Roll back by restoring the newest `$conf.bak.*` file and reloading nginx. The
+retired `transfur-mainnet-spv.service` on the VPS stays running for that
+purpose; it predates the `chain.synced` readiness fix, so a rollback also
+restores the older "never ready" wallet state.
+
 
 ## Verify
 

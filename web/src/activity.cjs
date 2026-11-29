@@ -49,13 +49,13 @@ function summarize(row, own, tip, maturity) {
   return {txid: row.txid, height: row.height, time: row.time, kind, value, state, confirmations};
 }
 
-function mergeActivity(pages, addresses, tip, maturity = 2) {
+function mergeActivity(pages, addresses, tip, maturity = 2, networkName = 'regtest') {
   if (!Array.isArray(addresses) || !Array.isArray(pages) || pages.length !== addresses.length
       || !Number.isSafeInteger(tip) || tip < 0 || tip > 0x7ffffffe) throw invalid();
   const byID = new Map();
   let truncated = false;
   pages.forEach((page, i) => {
-    if (!page || page.network !== 'regtest' || page.height !== tip || !Array.isArray(page.transactions)
+    if (!page || page.network !== networkName || page.height !== tip || !Array.isArray(page.transactions)
         || page.transactions.length > MAX_ROWS || (page.truncated !== undefined && page.truncated !== true)) throw invalid();
     const seen = new Set();
     truncated ||= page.truncated === true;

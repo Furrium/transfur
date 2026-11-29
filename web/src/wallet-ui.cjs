@@ -15,6 +15,9 @@ let addresses;
 let receiveAddresses = [];
 let selectedReceive = 0;
 let activity = null;
+let walletId = null;
+let mainnetReady = false;
+let scanRetryTimer = null;
 let worker;
 let generation = 0;
 let seq = 0;
@@ -61,9 +64,10 @@ function setCopy(id, key, params) {
 
 function renderLanguage() {
   applyTranslations();
-  for (const button of $('language-picker').querySelectorAll('[data-language]')) {
-    button.setAttribute('aria-pressed', String(button.dataset.language === getLanguage()));
-  }
+  const languageLabel = t(getLanguage() === 'zh-CN'
+    ? 'language.englishTitle' : 'language.chineseTitle');
+  $('language-toggle').setAttribute('aria-label', languageLabel);
+  $('language-toggle').setAttribute('title', languageLabel);
   for (const [id, {key, params}] of localizedNodes) $(id).textContent = t(key, params);
   renderMessage();
   renderNetwork();
@@ -76,8 +80,13 @@ function renderLanguage() {
 function renderNetwork() {
   if (!network) return;
   setCopy('network-label', network.name === 'main' ? 'network.main' : 'network.regtest');
-  setCopy('notice-title', network.name === 'main' ? 'app.mainnetFunds' : 'app.testFunds');
-  setCopy('notice-text', network.name === 'main' ? 'app.mainnetCaution' : 'app.mainnetWarning');
+  $('network-notice').hidden = network.name === 'main';
+  setCopy('notice-title', 'app.testFunds');
+  setCopy('notice-text', 'app.mainnetWarning');
+  setCopy('recovery-phrase-label', network.name === 'main'
+    ? 'setup.recoveryPhraseMain' : 'setup.recoveryPhrase');
+  $('recipient').placeholder = t(network.name === 'main'
+    ? 'send.recipientPlaceholderMain' : 'send.recipientPlaceholderRegtest');
 }
 
 async function loadNetwork() {
@@ -93,15 +102,14 @@ async function loadNetwork() {
   renderNetwork();
 }
 
-function attachLanguagePicker() {
-  const picker = $('language-picker');
-  for (const button of picker.querySelectorAll('[data-language]')) {
-    button.addEventListener('click', () => {
-      if (setLanguage(button.dataset.language)) renderLanguage();
-    });
-  }
+function attachLanguageToggle() {
+  const toggle = $('language-toggle');
+  toggle.addEventListener('click', () => {
+    const next = getLanguage() === 'zh-CN' ? 'en' : 'zh-CN';
+    if (setLanguage(next)) renderLanguage();
+  });
   renderLanguage();
-  picker.hidden = false;
+  toggle.hidden = false;
 }
 
 function showValidation(event) {
@@ -205,6 +213,10 @@ function lock(noticeKey = 'vault.locked') {
   stopSigner();
   clearTimeout(lockTimer);
   lockAt = null;
+  clearTimeout(scanRetryTimer);
+  scanRetryTimer = null;
+  walletId = null;
+  mainnetReady = false;
   pendingVault = null;
   addresses = null;
   receiveAddresses = [];
@@ -237,11 +249,15 @@ function resetLockTimer() {
   lockTimer = setTimeout(() => lock('vault.inactive'), unlockMs);
 }
 
-async function api(path, payload) {
+async function api(path, payload, options = {}) {
   let response;
+  const headers = {};
+  if (payload) headers['Content-Type'] = 'application/json';
+  if (options.walletId) headers['X-Wallet-ID'] = options.walletId;
+  else if (network?.name === 'main' && walletId && path !== '/api/watch') headers['X-Wallet-ID'] = walletId;
   try {
     response = await fetch(path, {cache: 'no-store', credentials: 'omit', redirect: 'error', signal: AbortSignal.timeout(12_000),
-      ...(payload ? {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(payload)} : {})});
+      ...(payload ? {method: 'POST', headers, body: JSON.stringify(payload)} : (Object.keys(headers).length ? {headers} : {}))});
   } catch { throw i18nError('error.serviceUnreachable'); }
   if (!response.ok) throw i18nError(payload ? 'error.nodeRejected' : 'error.nodeRead');
   return response.json();
@@ -258,7 +274,56 @@ async function readAddressPages(endpoint, owned, current) {
   return current() ? pages : null;
 }
 
+function clearWalletData() {
+  for (const id of ['available', 'pending', 'immature']) $(id).textContent = '—';
+  activity = null;
+  renderActivity();
+}
+
+function scheduleMainnetRetry(current) {
+  clearTimeout(scanRetryTimer);
+  scanRetryTimer = setTimeout(async () => {
+    if (!current() || !addresses || network.name !== 'main') return;
+    try {
+      await beginMainnetScan(current);
+      if (mainnetReady && current()) {
+        await refresh(current);
+        await refreshActivity(current);
+      }
+    } catch { /* Retry gently; the concise scan state remains visible. */ }
+    if (!mainnetReady && current()) scheduleMainnetRetry(current);
+  }, 8000);
+}
+
+async function beginMainnetScan(current) {
+  if (network.name !== 'main') return true;
+  // The backend receives only the supported five receive and one change addresses.
+  if (!Array.isArray(addresses) || addresses.length !== 6 || receiveAddresses.length !== 5) {
+    throw i18nError('error.nodeNetwork');
+  }
+  const result = await api('/api/watch', {addresses: addresses.slice(), history: walletHistory});
+  if (!current()) return false;
+  if (result.network !== 'main' || typeof result.walletId !== 'string' || !result.walletId
+      || !['waiting', 'scanning', 'ready'].includes(result.status)
+      || !Number.isSafeInteger(result.height)
+      || !(result.target === null || Number.isSafeInteger(result.target))) {
+    throw i18nError('error.nodeNetwork');
+  }
+  walletId = result.walletId;
+  mainnetReady = result.status === 'ready';
+  if (!mainnetReady) {
+    clearWalletData();
+    setCopy('chain-state', 'balance.scanIncomplete');
+    scheduleMainnetRetry(current);
+  } else {
+    clearTimeout(scanRetryTimer);
+    scanRetryTimer = null;
+  }
+  return mainnetReady;
+}
+
 async function readFunds(current) {
+  if (network.name === 'main' && !mainnetReady) return null;
   const owned = addresses;
   const pages = await readAddressPages('/api/coins', owned, current);
   if (!pages) return null;
@@ -374,6 +439,7 @@ function renderActivity() {
 }
 
 async function loadActivity(current) {
+  if (network.name === 'main' && !mainnetReady) return null;
   const owned = addresses;
   const pages = await readAddressPages('/api/history', owned, current);
   if (!pages) return null;
@@ -382,7 +448,7 @@ async function loadActivity(current) {
       || !Array.isArray(page.transactions))) {
     throw i18nError('error.nodeNetwork');
   }
-  activity = mergeActivity(pages, owned, height, network.maturity);
+  activity = mergeActivity(pages, owned, height, network.maturity, network.name);
   renderActivity();
   return activity;
 }
@@ -399,9 +465,12 @@ async function enterWallet(current) {
   screen('wallet');
   renderReceive();
   resetLockTimer();
+  if (network.name === 'main' && !(await beginMainnetScan(current))) return;
   await refresh(current);
   await refreshActivity(current);
 }
+
+let walletHistory = 'none';
 
 function setMode(value) {
   mode = value;
@@ -425,6 +494,7 @@ function attach() {
   $('choose-create').onclick = () => setMode('create');
   $('choose-restore').onclick = () => setMode('restore');
   $('setup-form').onsubmit = operate(async current => {
+    walletHistory = mode === 'restore' ? 'full' : 'none';
     const password = $('new-password').value;
     if (password !== $('repeat-password').value) throw i18nError('error.passwordMismatch');
     const phrase = $('restore-phrase').value;
@@ -535,8 +605,13 @@ function attach() {
       setCopy('receipt-detail', 'receipt.unverifiedHint');
       throw i18nError('error.broadcastUnverified');
     }
-    setCopy('receipt-title', 'receipt.submitted');
-    setCopy('receipt-detail', 'receipt.submittedHint');
+    if (receipt.status === 'broadcast_attempted') {
+      setCopy('receipt-title', 'receipt.relayAttempted');
+      setCopy('receipt-detail', 'receipt.relayAttemptedHint');
+    } else {
+      setCopy('receipt-title', 'receipt.submitted');
+      setCopy('receipt-detail', 'receipt.submittedHint');
+    }
     $('send-form').reset();
     await refresh(current);
     await refreshActivity(current);
@@ -552,7 +627,7 @@ function attach() {
 
 async function main() {
   screen('setup');
-  attachLanguagePicker();
+  attachLanguageToggle();
   if (!globalThis.isSecureContext || !globalThis.crypto?.subtle || !globalThis.indexedDB || !globalThis.Worker
       || typeof $('review').showModal !== 'function' || typeof globalThis.AbortSignal?.timeout !== 'function') {
     throw i18nError('error.unsupportedBrowser');

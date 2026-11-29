@@ -1,6 +1,7 @@
 'use strict';
 
 const http = require('node:http');
+const net = require('node:net');
 const path = require('node:path');
 const {constants, promises: fs} = require('node:fs');
 
@@ -8,8 +9,11 @@ const {constants, promises: fs} = require('node:fs');
 process.env.NODE_BACKEND = 'js';
 const Address = require('hsd/lib/primitives/address');
 const TX = require('hsd/lib/primitives/tx');
+const policy = require('hsd/lib/protocol/policy');
+const CoinView = require('hsd/lib/coins/coinview');
 const Network = require('hsd/lib/protocol/network');
 const {T: addressTX} = require('hsd/lib/blockchain/layout');
+const walletLayout = require('hsd/lib/wallet/layout').txdb;
 const {HISTORY_CANDIDATES, collectHistory} = require('./history.cjs');
 
 const NETWORK = process.env.TRANSFUR_WEB_NETWORK || 'regtest';
@@ -22,6 +26,7 @@ const DIST = path.join(__dirname, 'dist');
 const MAX_TX_BYTES = 32 * 1024;
 const MAX_BODY_BYTES = 2 * MAX_TX_BYTES + 1024;
 const MAX_TX_ITEMS = 128;
+const MAX_SPV_CREDIT_RECORDS = 4096;
 const MAX_TARGET_LENGTH = 1024;
 
 const STATIC = new Map([
@@ -34,6 +39,7 @@ const STATIC = new Map([
 
 const API = new Map([
   ['/api/status', 'GET'],
+  ['/api/watch', 'POST'],
   ['/api/coins', 'GET'],
   ['/api/history', 'GET'],
   ['/api/transactions', 'POST']
@@ -87,12 +93,13 @@ function parseAddress(text) {
       throw new Error();
     return address;
   } catch {
-    throw new RequestError(400, 'Expected a valid regtest payment address.');
+    throw new RequestError(400, `Expected a valid ${NETWORK} payment address.`);
   }
 }
 
 function plainOutput(output) {
-  return output.covenant.isNone() && output.covenant.items.length === 0
+  return !!output && !!output.covenant && !!output.address
+    && output.covenant.isNone() && output.covenant.items.length === 0
     && plainAddress(output.address);
 }
 
@@ -254,6 +261,177 @@ async function getHistory(node, query) {
   }
 }
 
+function walletRequestID(req) {
+  const id = req.headers['x-wallet-id'];
+  if (typeof id !== 'string' || !/^watch-[a-f0-9]{34}$/.test(id))
+    throw new RequestError(400, 'A valid watch-only wallet identifier is required.');
+  return id;
+}
+
+async function withSPVWalletLock(walletService, operation) {
+  const {node, wdb} = walletService;
+  const unlockChain = await node.chain.locker.lock();
+  let unlockWallet;
+  try {
+    // Match the embedded SPV rescan lock order: chain mutex before WalletDB txLock.
+    unlockWallet = await wdb.txLock.lock();
+    return await operation();
+  } finally {
+    if (unlockWallet) unlockWallet();
+    unlockChain();
+  }
+}
+
+async function getBoundedSPVCoins(wallet, account = 0) {
+  const txdb = wallet.txdb;
+  if (!txdb?.bucket?.keys || typeof txdb.getCredit !== 'function')
+    throw new RequestError(503, 'The SPV wallet coin index is unavailable.');
+  const outpoints = await txdb.bucket.keys({
+    gte: walletLayout.C.min(account),
+    lte: walletLayout.C.max(account),
+    limit: MAX_SPV_CREDIT_RECORDS + 1,
+    parse: key => {
+      const [, hash, index] = walletLayout.C.decode(key);
+      return {hash, index};
+    }
+  });
+  if (outpoints.length > MAX_SPV_CREDIT_RECORDS)
+    throw new RequestError(413, 'This watch wallet exceeds the safe SPV coin-history limit.');
+  const coins = [];
+  for (const outpoint of outpoints) {
+    const credit = await txdb.getCredit(outpoint.hash, outpoint.index);
+    if (!credit) throw new RequestError(503, 'The SPV wallet coin index is inconsistent.');
+    if (!credit.spent && credit.coin) coins.push(credit.coin);
+  }
+  return coins;
+}
+
+async function requireReadySPVWallet(walletService, req) {
+  const record = walletService.resolve(walletRequestID(req));
+  const status = await walletService.status(record);
+  if (status.status !== 'ready')
+    throw new RequestError(503, 'SPV headers or wallet history are still syncing.');
+  return {record, wallet: record.wallet, status};
+}
+
+async function getSPVCoins(walletService, req, query) {
+  const address = queryAddress(query);
+  const record = walletService.resolve(walletRequestID(req));
+  const enrolled = await walletService.getAddress(record.id, address.toString(network));
+  return withSPVWalletLock(walletService, async () => {
+    const {wallet} = await requireReadySPVWallet(walletService, req);
+    const height = walletService.node.chain.height;
+    const coins = (await getBoundedSPVCoins(wallet))
+      .filter(coin => plainOutput(coin) && coin.address.equals(enrolled.address))
+      .map(coin => ({
+        hash: coin.hash.toString('hex'),
+        index: coin.index,
+        height: coin.height,
+        value: coin.value,
+        coinbase: coin.coinbase,
+        address: coin.address.toString(network)
+      }));
+    return {network: NETWORK, height, coins};
+  });
+}
+
+async function getSPVHistory(walletService, req, query) {
+  const address = queryAddress(query);
+  const record = walletService.resolve(walletRequestID(req));
+  const enrolled = await walletService.getAddress(record.id, address.toString(network));
+  return withSPVWalletLock(walletService, async () => {
+    const {wallet} = await requireReadySPVWallet(walletService, req);
+    const height = walletService.node.chain.height;
+    // getLast is backed by WalletDB's ordered mtime index and accepts a limit;
+    // unlike getHistory, it does not materialize every historical transaction.
+    const recent = await wallet.getLast(0, HISTORY_CANDIDATES + 1);
+    const truncated = recent.length > HISTORY_CANDIDATES;
+    const records = recent.slice(0, HISTORY_CANDIDATES).sort((a, b) =>
+      (a.height < 0 ? 0 : 1) - (b.height < 0 ? 0 : 1)
+      || b.height - a.height || b.time - a.time || b.mtime - a.mtime);
+    const details = await wallet.toDetails(records);
+    const transactions = [];
+    for (const detail of details) {
+      const outputs = [];
+      let validOutputs = true;
+      for (const output of detail.outputs) {
+        if (!plainOutput(output) || !Number.isSafeInteger(output.value) || output.value < 0) {
+          validOutputs = false;
+          break;
+        }
+        outputs.push({address: output.address.toString(network), value: output.value});
+      }
+      if (!validOutputs || outputs.length === 0) continue;
+
+      const coinbase = detail.tx.isCoinbase();
+      const inputs = [];
+      let inputsComplete = coinbase;
+      if (!coinbase) {
+        const spent = await wallet.txdb.getSpentCoins(detail.tx);
+        inputsComplete = spent.length === detail.tx.inputs.length
+          && spent.every(coin => coin && plainOutput(coin) && Number.isSafeInteger(coin.value) && coin.value >= 0);
+        for (const coin of spent) {
+          if (!coin || !plainOutput(coin) || !Number.isSafeInteger(coin.value) || coin.value < 0) continue;
+          inputs.push({address: coin.address.toString(network), value: coin.value});
+        }
+      }
+      if (coinbase) inputsComplete = true;
+      if (![...inputs, ...outputs].some(item => item.address === enrolled.address.toString(network))) continue;
+      transactions.push({
+        txid: detail.hash.toString('hex'),
+        height: detail.height,
+        time: detail.time > 0 ? detail.time : detail.mtime,
+        coinbase,
+        inputsComplete,
+        inputs,
+        outputs
+      });
+    }
+    const rows = transactions.slice(0, 50);
+    return {network: NETWORK, height, transactions: rows,
+      truncated: truncated || transactions.length > rows.length};
+  });
+}
+
+async function submitSPVTransaction(walletService, req) {
+  const tx = decodeTransaction(await readJSON(req));
+  if (tx.isCoinbase() || !tx.isSane() || !tx.isStandard() || !tx.outputs.every(plainOutput))
+    throw new RequestError(422, 'Only ordinary standard payment transactions are supported.');
+
+  return withSPVWalletLock(walletService, async () => {
+    const {record, wallet} = await requireReadySPVWallet(walletService, req);
+    const view = new CoinView();
+    const seen = new Set();
+    for (const input of tx.inputs) {
+      const hash = input.prevout.hash;
+      const index = input.prevout.index;
+      const key = `${hash.toString('hex')}:${index}`;
+      if (seen.has(key))
+        throw new RequestError(422, 'Every input must be an unspent tracked wallet coin.');
+      const credit = await wallet.txdb.getCredit(hash, index);
+      const coin = credit?.coin;
+      if (!credit || credit.spent || !plainOutput(coin)
+          || !record.addresses.includes(coin.address.toString(network))) {
+        throw new RequestError(422, 'Every input must be an unspent tracked wallet coin.');
+      }
+      seen.add(key);
+      view.addCoin(coin);
+    }
+    try {
+      const [fee] = tx.checkInputs(view, walletService.node.chain.height + 1, network);
+      const minFee = policy.getMinFee(tx.getSigopsSize(tx.getSigops(view)), 2_000);
+      if (!Number.isSafeInteger(fee) || fee <= 0 || fee > 10_000 || fee < minFee
+          || !tx.verify(view)) throw new Error('Input verification failed.');
+    } catch {
+      throw new RequestError(422, 'Transaction inputs, fee, or signatures failed local verification.');
+    }
+    // SPVNode.sendTX only attempts peer relay; it does not provide a mempool
+    // acceptance receipt. The client must not label this as confirmed/accepted.
+    await walletService.node.sendTX(tx);
+    return {txid: tx.txid(), status: 'broadcast_attempted'};
+  });
+}
+
 async function readAsset(distDir, filename) {
   try {
     const dir = await fs.lstat(distDir);
@@ -275,9 +453,8 @@ async function readAsset(distDir, filename) {
   }
 }
 
-async function handle(req, res, {node, distDir, authority}) {
+async function handle(req, res, {node, walletService, distDir, authority, origin}) {
   securityHeaders(res);
-  const origin = `http://${authority}`;
   let hostCount = 0;
   for (let i = 0; i < req.rawHeaders.length; i += 2) {
     if (req.rawHeaders[i].toLowerCase() === 'host')
@@ -325,28 +502,73 @@ async function handle(req, res, {node, distDir, authority}) {
     res.end(req.method === 'HEAD' ? undefined : body);
     return;
   }
+  if (pathname === '/api/watch') {
+    if (!walletService) throw new RequestError(404, 'Not found.');
+    sendJSON(res, 200, await walletService.enroll(await readJSON(req)));
+    return;
+  }
   if (pathname === '/api/status') {
-    sendJSON(res, 200, {network: NETWORK, height: node.chain.height, coinbaseMaturity: network.coinbaseMaturity});
+    sendJSON(res, 200, {
+      network: NETWORK,
+      height: node.chain.height,
+      coinbaseMaturity: network.coinbaseMaturity,
+      ...(walletService ? {
+        syncing: node.chain.synced !== true,
+        connected: node.pool?.connected === true
+      } : {})
+    });
     return;
   }
   if (pathname === '/api/coins') {
-    sendJSON(res, 200, await getCoins(node, query || ''));
+    sendJSON(res, 200, walletService
+      ? await getSPVCoins(walletService, req, query || '')
+      : await getCoins(node, query || ''));
     return;
   }
   if (pathname === '/api/history') {
-    sendJSON(res, 200, await getHistory(node, query || ''));
+    sendJSON(res, 200, walletService
+      ? await getSPVHistory(walletService, req, query || '')
+      : await getHistory(node, query || ''));
     return;
   }
-  sendJSON(res, 200, await submitTransaction(node, req));
+  sendJSON(res, 200, walletService
+    ? await submitSPVTransaction(walletService, req)
+    : await submitTransaction(node, req));
 }
 
-async function startGateway({node, port = DEFAULT_PORT, distDir = DIST, onError = console.error}) {
-  if (!node || !node.opened || node.network.type !== NETWORK)
-    throw new Error('An open regtest node is required.');
+async function startGateway({node, walletService = null, port = DEFAULT_PORT, host = HOST, distDir = DIST,
+  publicOrigin = null, onError = console.error}) {
+  if (!node || !node.opened || node.network.type !== NETWORK
+      || (walletService && (!node.spv || walletService.node !== node)))
+    throw new Error(`An open ${NETWORK} node with the required wallet mode is required.`);
   if (!Number.isInteger(port) || port < 0 || port > 65535)
     throw new Error('Web port must be an integer from 0 to 65535.');
+  const hostOctets = typeof host === 'string' ? host.split('.').map(Number) : [];
+  const isTailnetIPv4 = hostOctets.length === 4 && net.isIP(host) === 4
+    && hostOctets[0] === 100 && hostOctets[1] >= 64 && hostOctets[1] <= 127;
+  if (host !== HOST && !isTailnetIPv4)
+    throw new Error('Web host must be loopback or an IPv4 Tailscale address.');
+
+  let configuredOrigin = null;
+  let configuredAuthority = null;
+  if (publicOrigin !== null) {
+    let parsed;
+    try {
+      parsed = new URL(publicOrigin);
+    } catch {
+      throw new Error('Public web origin must be an exact HTTP(S) origin.');
+    }
+    if (!['http:', 'https:'].includes(parsed.protocol) || parsed.username || parsed.password
+        || parsed.pathname !== '/' || parsed.search || parsed.hash
+        || publicOrigin !== `${parsed.protocol}//${parsed.host}`)
+      throw new Error('Public web origin must be an exact HTTP(S) origin without a path.');
+    configuredOrigin = parsed.origin;
+    configuredAuthority = parsed.host;
+  }
 
   let authority;
+  let origin;
+  let listenOrigin;
   const active = new Set();
   const server = http.createServer({
     maxHeaderSize: 8192,
@@ -354,8 +576,10 @@ async function startGateway({node, port = DEFAULT_PORT, distDir = DIST, onError 
     requestTimeout: 10000,
     connectionsCheckingInterval: 1000
   }, (req, res) => {
-    const task = handle(req, res, {node, distDir, authority}).catch(err => {
-      if (!(err instanceof RequestError) && !req.aborted)
+    const task = handle(req, res, {node, walletService, distDir, authority, origin}).catch(err => {
+      const requestFailure = err instanceof RequestError
+        || (Number.isInteger(err?.status) && err.status >= 400 && err.status <= 599);
+      if (!requestFailure && !req.aborted)
         onError(err);
       if (res.destroyed)
         return;
@@ -365,18 +589,20 @@ async function startGateway({node, port = DEFAULT_PORT, distDir = DIST, onError 
       }
       if (!req.complete)
         res.setHeader('Connection', 'close');
-      if (err instanceof RequestError)
+      if (requestFailure)
         sendJSON(res, err.status, {error: err.message});
       else
-        sendJSON(res, 500, {error: 'Internal regtest gateway error.'});
+        sendJSON(res, 500, {error: `Internal ${NETWORK} gateway error.`});
     });
     active.add(task);
     void task.finally(() => active.delete(task));
   });
   await new Promise((resolve, reject) => {
     server.once('error', reject);
-    server.listen(port, HOST, () => {
-      authority = `${HOST}:${server.address().port}`;
+    server.listen(port, host, () => {
+      listenOrigin = `http://${host}:${server.address().port}`;
+      authority = configuredAuthority || `${host}:${server.address().port}`;
+      origin = configuredOrigin || `http://${authority}`;
       server.off('error', reject);
       server.on('error', onError);
       resolve();
@@ -393,7 +619,7 @@ async function startGateway({node, port = DEFAULT_PORT, distDir = DIST, onError 
     }
     return closing;
   }
-  return {origin: `http://${authority}`, close};
+  return {origin, listenOrigin, close};
 }
 
 module.exports = {DEFAULT_PORT, NETWORK, parseAddress, startGateway};

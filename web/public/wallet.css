@@ -1,5 +1,18 @@
 :root {
   color-scheme: dark;
+  /* The standalone wallet does not load the desktop app's token stylesheet. */
+  --fns-canvas: #080b11; --fns-surface: #11161f; --fns-surface-rgb: 17 22 31;
+  --fns-surface-raised: #1a2130; --fns-surface-sunken: #05080d;
+  --fns-border: #24303e; --fns-text: #e6edf3; --fns-text-secondary: #9aa4af;
+  --fns-text-muted: #7d8590; --fns-brand: #5cffd0; --fns-brand-rgb: 92 255 208;
+  --fns-accent-contrast: #04121f; --fns-warning: #f2cc60; --fns-warning-rgb: 242 204 96;
+  --fns-danger-rgb: 248 81 73; --fns-overlay: rgb(0 2 6 / .78);
+  --fns-font-sans: system-ui, 'Inter', 'Roboto', sans-serif;
+  --fns-font-mono: 'Roboto Mono', ui-monospace, monospace;
+  --fns-text-2xl: 1.625rem; --fns-text-xl: 1.25rem; --fns-text-md: .875rem;
+  --fns-weight-bold: 700; --fns-weight-medium: 500;
+  --fns-radius-md: .5rem; --fns-radius-lg: .75rem; --fns-radius-pill: 999px;
+  --fns-glow-accent: 0 0 1rem rgb(92 255 208 / .2);
   --bg: var(--fns-canvas); --panel: var(--fns-surface); --line: var(--fns-border);
   --ink: var(--fns-text); --muted: var(--fns-text-secondary); --accent: var(--fns-brand);
   --accent-ink: var(--fns-accent-contrast); --warning: var(--fns-warning); --target: 32px;
@@ -57,8 +70,8 @@ h3 { font-size: 1.06rem; }
   overflow-wrap: anywhere; user-select: all; color: var(--ink); }
 .receive .address, .review output { margin-block: .85rem; padding: .62rem; background: var(--fns-surface-sunken);
   border: 1px solid var(--line); border-radius: var(--fns-radius-md); }
-button, input, textarea { font: inherit; }
-button, input:not([type=checkbox]), textarea, .check { min-block-size: var(--target); }
+button, input, textarea, select { font: inherit; }
+button, input:not([type=checkbox]):not([type=radio]), textarea, select, .check { min-block-size: var(--target); }
 button { min-inline-size: var(--target); border: 1px solid var(--line); border-radius: var(--fns-radius-pill);
   padding: .6875rem 1rem; font-size: var(--fns-text-md); font-weight: var(--fns-weight-medium); color: var(--ink); background: var(--fns-surface-raised); cursor: pointer; }
 @media (hover: hover) { button:hover:not(:disabled) { border-color: var(--accent); }
@@ -68,13 +81,15 @@ button { min-inline-size: var(--target); border: 1px solid var(--line); border-r
 button:disabled { opacity: .55; cursor: not-allowed; }
 .primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
 .quiet { background: transparent; color: var(--accent); border-color: rgb(var(--fns-brand-rgb) / .4); }
+.language-toggle { display: inline-flex; align-items: center; justify-content: center; min-inline-size: 2.5rem; padding-inline: .55rem; }
+.language-toggle svg { inline-size: 1.1rem; block-size: 1.1rem; display: block; }
 .switch { display: flex; gap: .45rem; flex-wrap: wrap; margin-block: 1rem; }
 .switch button[aria-pressed=true] { border-color: var(--accent); color: var(--accent); text-decoration: underline; }
 form label { display: block; margin-block: .75rem; font-size: .89rem; font-weight: 650; }
-input:not([type=checkbox]), textarea { display: block; inline-size: 100%; background: var(--fns-surface-sunken);
+input:not([type=checkbox]):not([type=radio]), textarea, select { display: block; inline-size: 100%; background: var(--fns-surface-sunken);
   border: 1px solid var(--line); border-radius: var(--fns-radius-md); color: var(--ink); padding: .58rem .66rem;
   margin-block-start: .25rem; }
-input::placeholder { color: var(--muted); }
+input::placeholder, textarea::placeholder { color: var(--muted); opacity: 1; }
 input:user-invalid, textarea:user-invalid { border-color: #ffb6ac; }
 button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 form > .primary { margin-block-start: .55rem; }

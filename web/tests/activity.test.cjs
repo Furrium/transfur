@@ -8,8 +8,8 @@ const address = 'rs1qqlm0lvnf3dnydwx97pgk9yr7cqgyjhejju0t9m';
 const other = 'rs1qvk6r03l7ql09e89lhp9ncdsrwz77een0wv8k0e';
 const txid = h => h.repeat(64).slice(0, 64);
 
-function page(height, transactions = [], truncated) {
-  return {network: 'regtest', height, ...(truncated ? {truncated: true} : {}), transactions};
+function page(height, transactions = [], truncated, network = 'regtest') {
+  return {network, height, ...(truncated ? {truncated: true} : {}), transactions};
 }
 
 test('activity merges the same transaction seen by receive and change addresses', () => {
@@ -67,7 +67,7 @@ test('the receive QR and history accept mainnet addresses too', () => {
   assert.ok(makeReceiveQR(hs).size > 0);
   const row = {txid: txid('f'), height: 1, time: 1_700_000_000, coinbase: false,
     inputs: [], outputs: [{address: hs, value: 1}]};
-  assert.equal(mergeActivity([page(1, [row])], [hs], 1).rows[0].kind, 'received');
+  assert.equal(mergeActivity([page(1, [row], false, 'main')], [hs], 1, 100, 'main').rows[0].kind, 'received');
 });
 
 test('the receive QR contains the address as a bounded SVG matrix', () => {
