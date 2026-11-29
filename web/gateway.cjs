@@ -25,7 +25,7 @@ const DEFAULT_PORT = 8080;
 const DIST = path.join(__dirname, 'dist');
 const MAX_TX_BYTES = 32 * 1024;
 const MAX_BODY_BYTES = 2 * MAX_TX_BYTES + 1024;
-const MAX_TX_ITEMS = 128;
+const MAX_TX_ITEMS = 4096;
 const MAX_SPV_CREDIT_RECORDS = 4096;
 const MAX_TARGET_LENGTH = 1024;
 
@@ -335,6 +335,36 @@ async function getSPVCoins(walletService, req, query) {
   });
 }
 
+const PAYMENT_ADDRESS = /^(?:rs1|hs1)[023456789acdefghjklmnpqrstuvwxyz]{39,59}$/;
+const HISTORY_MAX_ITEMS = 4096;
+
+// Mirrors web/src/activity.cjs so a row the browser would reject never ships.
+function historyRowIssue(row, address, tip) {
+  if (typeof row.txid !== 'string' || !/^[a-f0-9]{64}$/.test(row.txid))
+    return 'txid';
+  if (!Number.isSafeInteger(row.height) || row.height < -1 || row.height > tip)
+    return 'height';
+  if (!Number.isSafeInteger(row.time) || row.time < 0 || row.time > 8_640_000_000_000)
+    return 'time';
+  if (typeof row.coinbase !== 'boolean')
+    return 'coinbase';
+  if (!Array.isArray(row.inputs) || row.inputs.length > HISTORY_MAX_ITEMS)
+    return 'inputs';
+  if (!Array.isArray(row.outputs) || row.outputs.length === 0
+      || row.outputs.length > HISTORY_MAX_ITEMS)
+    return 'outputs';
+  for (const item of [...row.inputs, ...row.outputs]) {
+    if (!item || typeof item.address !== 'string' || !PAYMENT_ADDRESS.test(item.address)
+        || !Number.isSafeInteger(item.value) || item.value < 0)
+      return 'payment';
+  }
+  if (row.coinbase && row.inputs.length !== 0)
+    return 'coinbase inputs';
+  if (![...row.inputs, ...row.outputs].some(item => item.address === address))
+    return 'own address';
+  return null;
+}
+
 async function getSPVHistory(walletService, req, query) {
   const address = queryAddress(query);
   const record = walletService.resolve(walletRequestID(req));
@@ -377,15 +407,29 @@ async function getSPVHistory(walletService, req, query) {
       }
       if (coinbase) inputsComplete = true;
       if (![...inputs, ...outputs].some(item => item.address === enrolled.address.toString(network))) continue;
-      transactions.push({
+      // hsd can leave time/height unset on unconfirmed or freshly indexed
+      // records; the browser validates both as safe integers.
+      const fallbackTime = Number.isSafeInteger(detail.mtime) && detail.mtime > 0
+        ? detail.mtime : Date.now();
+      const row = {
         txid: detail.hash.toString('hex'),
-        height: detail.height,
-        time: detail.time > 0 ? detail.time : detail.mtime,
+        height: Number.isSafeInteger(detail.height) ? detail.height : -1,
+        time: Number.isSafeInteger(detail.time) && detail.time > 0 ? detail.time : fallbackTime,
         coinbase,
         inputsComplete,
         inputs,
         outputs
-      });
+      };
+      // A block can land between reading the tip and building this row; clamp
+      // that one-block race, but never paper over a genuinely impossible height.
+      if (row.height > height && row.height - height <= 2) row.height = height;
+      const issue = historyRowIssue(row, enrolled.address.toString(network), height);
+      if (issue) {
+        console.error('SPV history row skipped:', issue, row.txid, row.height, row.time,
+          row.inputs.length, row.outputs.length);
+        continue;
+      }
+      transactions.push(row);
     }
     const rows = transactions.slice(0, 50);
     return {network: NETWORK, height, transactions: rows,

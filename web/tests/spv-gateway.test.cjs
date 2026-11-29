@@ -183,3 +183,77 @@ test('SPV transaction route reports only a relay attempt from synthetic data', a
   assert.deepEqual(JSON.parse(reply.body), {txid: tx.txid(), status: 'broadcast_attempted'});
   assert.deepEqual(relayed, [tx.txid()]);
 });
+
+test('SPV history rows are normalized to the browser contract', async t => {
+  const Output = require('hsd/lib/primitives/output');
+  const address = Address.fromHash(Buffer.alloc(20, 9), 0).toString('main');
+  const walletId = `watch-${'c'.repeat(34)}`;
+  const parsed = Address.fromString(address, 'main');
+  const output = new Output({address: parsed, value: 5000});
+  const details = [{
+    hash: Buffer.from('ab'.repeat(32), 'hex'),
+    tx: {isCoinbase: () => true, inputs: []},
+    height: 50,
+    time: null,
+    mtime: 1_700_000_000_000,
+    outputs: [output]
+  }, {
+    hash: Buffer.from('cd'.repeat(32), 'hex'),
+    tx: {isCoinbase: () => false, inputs: []},
+    height: 101,
+    time: 0,
+    mtime: 0,
+    outputs: [output]
+  }, {
+    hash: Buffer.from('ef'.repeat(32), 'hex'),
+    tx: {isCoinbase: () => false, inputs: []},
+    height: 999,
+    time: 1_700_000_000_001,
+    mtime: 1_700_000_000_001,
+    outputs: [output]
+  }];
+  const node = {
+    opened: true,
+    spv: true,
+    network: Network.get('main'),
+    chain: {height: 100, synced: true, locker: {async lock() { return () => {}; }}},
+    pool: {connected: true, syncing: true}
+  };
+  const record = {id: walletId, wallet: {
+    txdb: {
+      bucket: {async keys() { return []; }},
+      async getCredit() { return null; },
+      async getSpentCoins() { return []; }
+    },
+    async getLast() { return details; },
+    async toDetails(records) { return records; }
+  }};
+  const walletService = {
+    node,
+    wdb: {txLock: {async lock() { return () => {}; }}},
+    resolve() { return record; },
+    async status() { return {status: 'ready'}; },
+    async getAddress() { return {address: parsed}; }
+  };
+  const service = await startGateway({node, walletService, port: 0, distDir: __dirname});
+  t.after(() => service.close());
+
+  const result = await request(service.origin,
+    `/api/history?address=${encodeURIComponent(address)}`, {headers: {'X-Wallet-ID': walletId}});
+  assert.equal(result.status, 200);
+  const body = JSON.parse(result.body);
+  assert.equal(body.height, 100);
+  // The one-block race is clamped to the reported tip, an impossible height is
+  // dropped, and a missing time falls back to the wallet mtime.
+  assert.equal(body.transactions.length, 2);
+  const byTxid = new Map(body.transactions.map(row => [row.txid, row]));
+  assert.deepEqual([...byTxid.keys()].sort(), [('ab'.repeat(32)), ('cd'.repeat(32))].sort());
+  assert.equal(byTxid.get('ab'.repeat(32)).height, 50);
+  assert.equal(byTxid.get('ab'.repeat(32)).time, 1_700_000_000_000);
+  assert.equal(byTxid.get('cd'.repeat(32)).height, 100);
+  assert.ok(Number.isSafeInteger(byTxid.get('cd'.repeat(32)).time));
+  assert.equal(byTxid.get('ab'.repeat(32)).coinbase, true);
+  assert.deepEqual(byTxid.get('ab'.repeat(32)).inputs, []);
+  assert.equal(byTxid.get('cd'.repeat(32)).coinbase, false);
+  for (const row of body.transactions) assert.equal(row.outputs[0].address, address);
+});

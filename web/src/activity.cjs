@@ -2,6 +2,9 @@ const {isMoney} = require('./units.cjs');
 const HEX_ID = /^[a-f0-9]{64}$/;
 const PAY_ADDR = /^(?:rs1|hs1)[023456789acdefghjklmnpqrstuvwxyz]{39,59}$/;
 const MAX_ROWS = 50;
+// Handshake distribution transactions can carry thousands of outputs; the row
+// stays bounded but large enough to represent a real one.
+const MAX_ITEMS = 4096;
 
 function invalid() {
   return Object.assign(new Error('Invalid wallet activity response.'), {code: 'error.activityInvalid'});
@@ -17,8 +20,8 @@ function validateRow(row, address, tip) {
       || !Number.isSafeInteger(row.height) || row.height < -1 || row.height > tip
       || !Number.isSafeInteger(row.time) || row.time < 0 || row.time > 8_640_000_000_000
       || typeof row.coinbase !== 'boolean' || (row.inputsComplete !== undefined && row.inputsComplete !== false)
-      || !Array.isArray(row.inputs) || row.inputs.length > 128
-      || !Array.isArray(row.outputs) || row.outputs.length === 0 || row.outputs.length > 128) throw invalid();
+      || !Array.isArray(row.inputs) || row.inputs.length > MAX_ITEMS
+      || !Array.isArray(row.outputs) || row.outputs.length === 0 || row.outputs.length > MAX_ITEMS) throw invalid();
   const inputs = row.inputs.map(payment);
   const outputs = row.outputs.map(payment);
   if ((row.coinbase && (inputs.length || row.height < 0 || row.inputsComplete === false))
