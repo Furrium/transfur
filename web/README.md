@@ -185,6 +185,11 @@ sed -i 's#proxy_pass http://127.0.0.1:18446;#proxy_pass http://100.74.87.2:18446
 curl -sS --resolve hns.568131.xyz:443:127.0.0.1 https://hns.568131.xyz/api/status
 ```
 
+Restart the container with `docker stop -t 60 transfur-mainnet-spv` before replacing
+it. `docker rm -f` sends SIGKILL, and a kill during a leveldb flush truncates the
+SPV header chain back to its last durable checkpoint (observed: ~200k headers,
+roughly six hours of re-sync).
+
 Roll back by restoring the newest `$conf.bak.*` file and reloading nginx. The
 retired `transfur-mainnet-spv.service` on the VPS stays running for that
 purpose; it predates the `chain.synced` readiness fix, so a rollback also
