@@ -367,75 +367,119 @@ function historyRowIssue(row, address, tip) {
   return null;
 }
 
+const HISTORY_TTL_MS = 4_000;
+const HISTORY_PAGES = 50;
+const historySnapshots = new Map();
+
+// Every history page for a wallet is derived from one snapshot: the browser
+// requests six addresses in parallel and rejects the batch if two pages
+// disagree, which a wallet that is being rescanned would otherwise do.
+async function spvHistorySnapshot(walletService, record, height) {
+  const cached = historySnapshots.get(record.id);
+  if (cached && cached.height === height && Date.now() - cached.at < HISTORY_TTL_MS)
+    return cached;
+  const {wallet} = record;
+  const recent = await wallet.getLast(0, HISTORY_CANDIDATES + 1);
+  const truncated = recent.length > HISTORY_CANDIDATES;
+  const records = recent.slice(0, HISTORY_CANDIDATES).sort((a, b) =>
+    (a.height < 0 ? 0 : 1) - (b.height < 0 ? 0 : 1)
+    || b.height - a.height || b.time - a.time || b.mtime - a.mtime);
+  const details = await wallet.toDetails(records);
+  const blockTimes = new Map();
+  const blockTime = async blockHeight => {
+    if (blockTimes.has(blockHeight)) return blockTimes.get(blockHeight);
+    let time = 0;
+    try {
+      const entry = await walletService.node.chain.db.getEntryByHeight(blockHeight);
+      if (entry && Number.isSafeInteger(entry.time) && entry.time > 0) time = entry.time;
+    } catch { /* fall through to zero */ }
+    blockTimes.set(blockHeight, time);
+    return time;
+  };
+  const rows = [];
+  for (const detail of details) {
+    const outputs = [];
+    let validOutputs = true;
+    for (const output of detail.outputs) {
+      if (!plainOutput(output) || !Number.isSafeInteger(output.value) || output.value < 0) {
+        validOutputs = false;
+        break;
+      }
+      outputs.push({address: output.address.toString(network), value: output.value});
+    }
+    if (!validOutputs || outputs.length === 0) continue;
+
+    const coinbase = detail.tx.isCoinbase();
+    const inputs = [];
+    let inputsComplete = coinbase;
+    if (!coinbase) {
+      const spent = await wallet.txdb.getSpentCoins(detail.tx);
+      inputsComplete = spent.length === detail.tx.inputs.length
+        && spent.every(coin => coin && plainOutput(coin) && Number.isSafeInteger(coin.value) && coin.value >= 0);
+      for (const coin of spent) {
+        if (!coin || !plainOutput(coin) || !Number.isSafeInteger(coin.value) || coin.value < 0) continue;
+        inputs.push({address: coin.address.toString(network), value: coin.value});
+      }
+    }
+    if (coinbase) inputsComplete = true;
+
+    let rowHeight = Number.isSafeInteger(detail.height) ? detail.height : -1;
+    if (rowHeight > height && rowHeight - height <= 2) rowHeight = height;
+    // hsd leaves time unset on some unconfirmed or freshly indexed records; the
+    // browser needs a stable integer, so fall back to the header time and never
+    // to the wall clock (which differs between two parallel page requests).
+    let time = Number.isSafeInteger(detail.time) && detail.time > 0 ? detail.time : 0;
+    if (!time && Number.isSafeInteger(detail.mtime) && detail.mtime > 0) time = detail.mtime;
+    if (!time && rowHeight >= 0) time = await blockTime(rowHeight);
+
+    const row = {
+      txid: detail.hash.toString('hex'),
+      height: rowHeight,
+      time,
+      coinbase,
+      inputsComplete,
+      inputs,
+      outputs
+    };
+    const touched = [...inputs, ...outputs].map(item => item.address);
+    const issue = historyRowIssue(row, touched[0], height);
+    if (issue) {
+      console.error('SPV history row skipped:', issue, row.txid, row.height, row.time,
+        row.inputs.length, row.outputs.length);
+      continue;
+    }
+    rows.push({row, touched});
+  }
+  const snapshot = {at: Date.now(), height, truncated, rows};
+  historySnapshots.set(record.id, snapshot);
+  if (historySnapshots.size > 64) {
+    const oldest = [...historySnapshots.entries()].sort((a, b) => a[1].at - b[1].at)[0];
+    if (oldest) historySnapshots.delete(oldest[0]);
+  }
+  return snapshot;
+}
+
 async function getSPVHistory(walletService, req, query) {
   const address = queryAddress(query);
   const record = walletService.resolve(walletRequestID(req));
-  const enrolled = await walletService.getAddress(record.id, address.toString(network));
+  const enrolled = walletService.getAddress
+    ? (await walletService.getAddress(record.id, address.toString(network))).address
+    : address;
   return withSPVWalletLock(walletService, async () => {
-    const {wallet, status} = await requireReadySPVWallet(walletService, req);
+    const {status} = await requireReadySPVWallet(walletService, req);
     const height = Number.isSafeInteger(status?.height) ? status.height : walletService.node.chain.height;
-    // getLast is backed by WalletDB's ordered mtime index and accepts a limit;
-    // unlike getHistory, it does not materialize every historical transaction.
-    const recent = await wallet.getLast(0, HISTORY_CANDIDATES + 1);
-    const truncated = recent.length > HISTORY_CANDIDATES;
-    const records = recent.slice(0, HISTORY_CANDIDATES).sort((a, b) =>
-      (a.height < 0 ? 0 : 1) - (b.height < 0 ? 0 : 1)
-      || b.height - a.height || b.time - a.time || b.mtime - a.mtime);
-    const details = await wallet.toDetails(records);
-    const transactions = [];
-    for (const detail of details) {
-      const outputs = [];
-      let validOutputs = true;
-      for (const output of detail.outputs) {
-        if (!plainOutput(output) || !Number.isSafeInteger(output.value) || output.value < 0) {
-          validOutputs = false;
-          break;
-        }
-        outputs.push({address: output.address.toString(network), value: output.value});
-      }
-      if (!validOutputs || outputs.length === 0) continue;
-
-      const coinbase = detail.tx.isCoinbase();
-      const inputs = [];
-      let inputsComplete = coinbase;
-      if (!coinbase) {
-        const spent = await wallet.txdb.getSpentCoins(detail.tx);
-        inputsComplete = spent.length === detail.tx.inputs.length
-          && spent.every(coin => coin && plainOutput(coin) && Number.isSafeInteger(coin.value) && coin.value >= 0);
-        for (const coin of spent) {
-          if (!coin || !plainOutput(coin) || !Number.isSafeInteger(coin.value) || coin.value < 0) continue;
-          inputs.push({address: coin.address.toString(network), value: coin.value});
-        }
-      }
-      if (coinbase) inputsComplete = true;
-      if (![...inputs, ...outputs].some(item => item.address === enrolled.address.toString(network))) continue;
-      // hsd can leave time/height unset on unconfirmed or freshly indexed
-      // records; the browser validates both as safe integers.
-      const fallbackTime = Number.isSafeInteger(detail.mtime) && detail.mtime > 0
-        ? detail.mtime : Date.now();
-      const row = {
-        txid: detail.hash.toString('hex'),
-        height: Number.isSafeInteger(detail.height) ? detail.height : -1,
-        time: Number.isSafeInteger(detail.time) && detail.time > 0 ? detail.time : fallbackTime,
-        coinbase,
-        inputsComplete,
-        inputs,
-        outputs
-      };
-      // A block can land between reading the tip and building this row; clamp
-      // that one-block race, but never paper over a genuinely impossible height.
-      if (row.height > height && row.height - height <= 2) row.height = height;
-      const issue = historyRowIssue(row, enrolled.address.toString(network), height);
-      if (issue) {
-        console.error('SPV history row skipped:', issue, row.txid, row.height, row.time,
-          row.inputs.length, row.outputs.length);
-        continue;
-      }
-      transactions.push(row);
-    }
-    const rows = transactions.slice(0, 50);
-    return {network: NETWORK, height, transactions: rows,
-      truncated: truncated || transactions.length > rows.length};
+    const snapshot = await spvHistorySnapshot(walletService, record, height);
+    const own = enrolled.toString(network);
+    const rows = snapshot.rows
+      .filter(entry => entry.touched.includes(own))
+      .map(entry => entry.row);
+    const page = rows.slice(0, HISTORY_PAGES);
+    return {
+      network: NETWORK,
+      height,
+      transactions: page,
+      truncated: snapshot.truncated || rows.length > page.length
+    };
   });
 }
 
