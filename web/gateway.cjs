@@ -319,8 +319,10 @@ async function getSPVCoins(walletService, req, query) {
   const record = walletService.resolve(walletRequestID(req));
   const enrolled = await walletService.getAddress(record.id, address.toString(network));
   return withSPVWalletLock(walletService, async () => {
-    const {wallet} = await requireReadySPVWallet(walletService, req);
-    const height = walletService.node.chain.height;
+    const {wallet, status} = await requireReadySPVWallet(walletService, req);
+    // While another wallet replays history the chain tip is ahead of this
+    // wallet's own height; report what the wallet actually covers.
+    const height = Number.isSafeInteger(status?.height) ? status.height : walletService.node.chain.height;
     const coins = (await getBoundedSPVCoins(wallet))
       .filter(coin => plainOutput(coin) && coin.address.equals(enrolled.address))
       .map(coin => ({
@@ -370,8 +372,8 @@ async function getSPVHistory(walletService, req, query) {
   const record = walletService.resolve(walletRequestID(req));
   const enrolled = await walletService.getAddress(record.id, address.toString(network));
   return withSPVWalletLock(walletService, async () => {
-    const {wallet} = await requireReadySPVWallet(walletService, req);
-    const height = walletService.node.chain.height;
+    const {wallet, status} = await requireReadySPVWallet(walletService, req);
+    const height = Number.isSafeInteger(status?.height) ? status.height : walletService.node.chain.height;
     // getLast is backed by WalletDB's ordered mtime index and accepts a limit;
     // unlike getHistory, it does not materialize every historical transaction.
     const recent = await wallet.getLast(0, HISTORY_CANDIDATES + 1);

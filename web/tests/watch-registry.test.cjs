@@ -200,3 +200,39 @@ test('readiness does not depend on pool.syncing, which hsd never clears', async 
   assert.equal(node.pool.syncing, true);
   assert.equal((await registry.enroll({addresses})).status, 'ready');
 });
+
+test('a running replay keeps the other wallets ready at their frozen height', async () => {
+  const node = makeNode();
+  const wdb = makeWDB();
+  let release = null;
+  const scanner = () => ({
+    progress: {done: 0, target: 123, phase: 'scanning'},
+    run: () => new Promise(resolve => { release = resolve; })
+  });
+  const registry = new WatchRegistry({node, wdb, scanner});
+  node.chain.synced = true;
+
+  const other = [1, 2, 3, 4, 5, 6].map(i =>
+    Address.fromHash(Buffer.alloc(20, i + 40), 0).toString('main'));
+  const restored = [1, 2, 3, 4, 5, 6].map(i =>
+    Address.fromHash(Buffer.alloc(20, i + 80), 0).toString('main'));
+  const fresh = [1, 2, 3, 4, 5, 6].map(i =>
+    Address.fromHash(Buffer.alloc(20, i + 120), 0).toString('main'));
+
+  assert.equal((await registry.enroll({addresses: other, history: 'none'})).status, 'ready');
+
+  // A restore starts the replay and owns WalletDB's height for its duration.
+  assert.equal((await registry.enroll({addresses: restored, history: 'full'})).status, 'scanning');
+
+  const stillReady = await registry.enroll({addresses: other, history: 'none'});
+  assert.equal(stillReady.status, 'ready');
+  assert.equal(stillReady.height, 123, 'the frozen height must be reported');
+
+  await assert.rejects(registry.enroll({addresses: fresh, history: 'none'}),
+    error => error.status === 503);
+
+  release({done: 124, target: 123});
+  await registry.enrollment.catch(() => {});
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(registry.activeScan, null);
+});

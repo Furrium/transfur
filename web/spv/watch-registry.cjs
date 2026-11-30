@@ -70,6 +70,9 @@ class WatchRegistry {
     this.scanner = scanner;
     this.wallets = new Map();
     this.enrollment = Promise.resolve();
+    // One wallet at a time may replay history; everyone else keeps serving the
+    // balance they had when the replay started instead of a shared "syncing".
+    this.activeScan = null;
   }
 
   async enroll(body) {
@@ -108,6 +111,10 @@ class WatchRegistry {
       return this.status(record);
     }
 
+    // A replay owns WalletDB's height; creating a wallet now would start it at
+    // an unusable height, so only already-enrolled wallets may be served.
+    if (this.activeScan)
+      throw new WatchError(503, 'A history replay is running; try again shortly.');
     const wallet = await this.wdb.get(id);
     let created = false;
     let instance = wallet;
@@ -139,12 +146,26 @@ class WatchRegistry {
       };
       this.wallets.set(id, record);
       if (!skipScan && this.scanner) {
+        // Everything enrolled so far is at the current tip, so each of those
+        // wallets can keep answering with the height it already reached.
+        const frozenHeight = Number.isSafeInteger(this.wdb.height) && this.wdb.height >= 0
+          ? this.wdb.height : 0;
+        for (const other of this.wallets.values()) {
+          if (other === record) continue;
+          other.servingHeight = frozenHeight;
+          other.everReady = true;
+        }
+        this.activeScan = {id, tip: this.node.chain.height};
         record.historyScan = this.scanner();
         void record.historyScan.run({from: 0, tip: this.node.chain.height})
           .then(() => { record.historyComplete = true; })
           .catch(error => {
             record.scanError = error;
             console.error('SPV rewind-free history scan failed:', error.message);
+          })
+          .finally(() => {
+            this.activeScan = null;
+            for (const other of this.wallets.values()) delete other.servingHeight;
           });
       } else if (!skipScan) {
         const requestId = crypto.randomBytes(16).toString('hex');
@@ -169,6 +190,22 @@ class WatchRegistry {
   }
 
   async status(record) {
+    const active = this.activeScan;
+    if (active && active.id !== record.id) {
+      const height = Number.isSafeInteger(record.servingHeight)
+        ? record.servingHeight : active.tip;
+      const ready = this.node.chain.synced === true
+        && this.node.pool?.connected === true
+        && record.everReady === true
+        && !record.scanError;
+      return {
+        network: 'main',
+        walletId: record.id,
+        status: ready ? 'ready' : 'waiting',
+        height,
+        target: null
+      };
+    }
     const state = this.wdb.bobRescanState || {};
     const tip = Number.isSafeInteger(this.node.chain.height) && this.node.chain.height >= 0
       ? this.node.chain.height : 0;
@@ -184,6 +221,10 @@ class WatchRegistry {
       || record.historyComplete === true
       || (state.ready === true && state.status === 'complete');
     const ready = !record.scanError && scanComplete && synchronized;
+    if (!active) {
+      record.everReady = ready;
+      if (ready) record.servingHeight = walletTip;
+    }
     // A wallet that never requested a replay has no local scan state; report
     // the chain catch-up instead of a scan that is not running.
     const scanning = record.historyScan && record.historyComplete !== true
