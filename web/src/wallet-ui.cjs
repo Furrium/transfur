@@ -318,17 +318,57 @@ async function nodeGate() {
     fresh.sort((a, b) => (a.latencyMs ?? 1e9) - (b.latencyMs ?? 1e9));
     return fresh[0]?.id || 'self';
   };
+  // Latency is measured here, in the browser, around a real request: the number
+  // the page shows is the round trip this user actually waits for, not a
+  // server-to-server figure.
+  const measureOne = async id => {
+    const samples = [];
+    let status = null;
+    for (let attempt = 0; attempt < 3; attempt++) {
+      const started = performance.now();
+      try {
+        const response = await fetch('/api/status', {
+          cache: 'no-store',
+          credentials: 'omit',
+          redirect: 'error',
+          signal: AbortSignal.timeout(8_000),
+          headers: id && id !== 'self' ? {'X-Node': id} : {}
+        });
+        if (!response.ok) return {id, ok: false, latencyMs: null, height: null, syncing: null};
+        status = await response.json();
+        samples.push(performance.now() - started);
+      } catch {
+        return {id, ok: false, latencyMs: null, height: null, syncing: null};
+      }
+    }
+    samples.sort((a, b) => a - b);
+    return {
+      id,
+      ok: true,
+      latencyMs: Math.round(samples[Math.floor(samples.length / 2)]),
+      height: Number.isSafeInteger(status?.height) ? status.height : null,
+      syncing: status?.syncing === true
+    };
+  };
   const measure = async () => {
     list.replaceChildren();
     setCopy('node-message', 'nodes.testing');
     try {
-      const response = await fetch('/api/nodes/probe', {cache: 'no-store', credentials: 'omit',
-        redirect: 'error', signal: AbortSignal.timeout(10_000)});
-      if (!response.ok) throw new Error('probe failed');
-      measured = await response.json();
-      if (!Array.isArray(measured.nodes) || !measured.nodes.length) throw new Error('no nodes');
-      if (nodeMode === 'auto') rememberNode(autoPick(measured.nodes));
-      else if (!measured.nodes.some(node => node.id === nodeId && node.ok)) rememberNode('self');
+      const response = await fetch('/api/nodes', {cache: 'no-store', credentials: 'omit',
+        redirect: 'error', signal: AbortSignal.timeout(8_000)});
+      if (!response.ok) throw new Error('no registry');
+      const registry = await response.json();
+      const entries = Array.isArray(registry.nodes) ? registry.nodes : [];
+      if (!entries.length) throw new Error('no nodes');
+      const results = await Promise.all(entries.map(entry => measureOne(entry.id)));
+      const byId = new Map(entries.map(entry => [entry.id, entry]));
+      const nodes = results.map(result => ({...result, label: byId.get(result.id)?.label || result.id}));
+      nodes.sort((a, b) => (Number(b.ok) - Number(a.ok))
+        || (Number(a.syncing === true) - Number(b.syncing === true))
+        || ((a.latencyMs ?? Number.MAX_SAFE_INTEGER) - (b.latencyMs ?? Number.MAX_SAFE_INTEGER)));
+      measured = {nodes};
+      if (nodeMode === 'auto') rememberNode(autoPick(nodes));
+      else if (!nodes.some(node => node.id === nodeId && node.ok)) rememberNode('self');
       setCopy('node-message', '');
       render();
     } catch {

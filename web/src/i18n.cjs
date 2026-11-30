@@ -23,7 +23,7 @@ const copy = {
   'language.chineseTitle': ['Switch wallet language to Simplified Chinese', '将钱包界面切换为简体中文'],
   'setup.eyebrow': ['01 / GET STARTED', '01 / 开始使用'],
   'nodes.title': ['Choose a node', '选择节点'],
-  'nodes.hint': ['Pick the fastest node with a current chain height, or choose one yourself. Switching later re-enrols this wallet on that node.', '选择链高最新且延迟最低的节点，也可以自己指定。之后切换节点会在该节点重新注册钱包。'],
+  'nodes.hint': ['Latency is measured in this browser for each node. Pick the fastest one with a current chain height, or choose one yourself; switching later re-enrols this wallet on that node.', '延迟由本浏览器实测每个节点得出。请选择链高最新且延迟最低的节点，也可以自己指定；之后切换节点会在该节点重新注册钱包。'],
   'nodes.auto': ['Auto select', '自动选择'],
   'nodes.manual': ['Choose manually', '手动指定'],
   'nodes.retest': ['Test again', '重新测速'],
