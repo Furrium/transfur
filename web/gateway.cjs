@@ -474,11 +474,14 @@ async function getSPVHistory(walletService, req, query) {
       .filter(entry => entry.touched.includes(own))
       .map(entry => entry.row);
     const page = rows.slice(0, HISTORY_PAGES);
+    const truncated = snapshot.truncated || rows.length > page.length;
+    // The browser only accepts `truncated: true` or an absent field; sending
+    // false made every page invalid, including wallets with no history at all.
     return {
       network: NETWORK,
       height,
       transactions: page,
-      truncated: snapshot.truncated || rows.length > page.length
+      ...(truncated ? {truncated: true} : {})
     };
   });
 }

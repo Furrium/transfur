@@ -120,7 +120,10 @@ test('SPV gateway exposes watch enrollment and withholds coins/history until sca
   const history = await request(service.origin,
     `/api/history?address=${encodeURIComponent(address)}`, {headers});
   assert.equal(history.status, 200);
-  assert.deepEqual(JSON.parse(history.body).transactions, []);
+  const historyBody = JSON.parse(history.body);
+  assert.deepEqual(historyBody.transactions, []);
+  // An empty page must not carry `truncated: false`: the browser rejects it.
+  assert.equal(Object.hasOwn(historyBody, 'truncated'), false);
   assert.equal(historyLimit, 129);
   assert.equal(historyReads, 1);
 });
