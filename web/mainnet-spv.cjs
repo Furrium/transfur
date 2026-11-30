@@ -109,6 +109,8 @@ async function startMainnetSPV({prefix, port = 18446,
 
   let gateway;
   let wallets;
+  let scanner = null;
+  let requester = null;
   let opened = false;
   let openAttempted = false;
   let closing;
@@ -127,8 +129,6 @@ async function startMainnetSPV({prefix, port = 18446,
     // A restored wallet needs its past transactions. The default path replays
     // the shared header chain from genesis, which stalls every wallet; this
     // opt-in path walks the headers we already have instead.
-    let scanner = null;
-    let requester = null;
     if (process.env.TRANSFUR_SPV_REWIND_FREE === '1' && node.pool) {
       requester = new MerkleRequester({pool: node.pool}).install();
       scanner = () => new ScanRunner({
