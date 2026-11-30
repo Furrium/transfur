@@ -10,6 +10,8 @@ const path = require('node:path');
 const SPVNode = require('hsd/lib/node/spvnode');
 const walletPlugin = require('hsd/lib/wallet/plugin');
 const {installLocalRescan} = require('./spv/local-rescan.cjs');
+const {MerkleRequester} = require('./spv/peer-merkle.cjs');
+const {ScanRunner} = require('./spv/scan-runner.cjs');
 const {WatchRegistry} = require('./spv/watch-registry.cjs');
 const {startGateway} = require('./gateway.cjs');
 
@@ -122,7 +124,22 @@ async function startMainnetSPV({prefix, port = 18446,
     await wdb.resumeLocalSync?.();
     await node.startSync();
 
-    wallets = new WatchRegistry({node, wdb});
+    // A restored wallet needs its past transactions. The default path replays
+    // the shared header chain from genesis, which stalls every wallet; this
+    // opt-in path walks the headers we already have instead.
+    let scanner = null;
+    let requester = null;
+    if (process.env.TRANSFUR_SPV_REWIND_FREE === '1' && node.pool) {
+      requester = new MerkleRequester({pool: node.pool}).install();
+      scanner = () => new ScanRunner({
+        wdb,
+        hashAt: height => node.chain.db.getHash(height),
+        headerAt: height => node.chain.db.getEntryByHeight(height),
+        requestBlock: hash => requester.request(hash),
+        journalFile: path.join(prefix, 'history-scan.json')
+      });
+    }
+    wallets = new WatchRegistry({node, wdb, scanner});
     gateway = await startGateway({
       node,
       walletService: wallets,
@@ -140,6 +157,7 @@ async function startMainnetSPV({prefix, port = 18446,
     if (closing) return closing;
     closing = (async () => {
       try {
+        if (requester) requester.uninstall();
         await gateway.close();
       } finally {
         await node.close();

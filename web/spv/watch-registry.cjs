@@ -59,12 +59,15 @@ function createEphemeralAccountKey() {
 }
 
 class WatchRegistry {
-  constructor({node, wdb, maxWallets = MAX_WALLETS}) {
+  constructor({node, wdb, maxWallets = MAX_WALLETS, scanner = null}) {
     if (!node?.spv || !wdb || !Number.isInteger(maxWallets) || maxWallets < 1 || maxWallets > 64)
       throw new TypeError('WatchRegistry requires an embedded SPV node and bounded wallet database.');
     this.node = node;
     this.wdb = wdb;
     this.maxWallets = maxWallets;
+    // Optional rewind-free history scanner. When absent the registry falls back
+    // to WalletDB's genesis replay, which rewinds the shared SPV header chain.
+    this.scanner = scanner;
     this.wallets = new Map();
     this.enrollment = Promise.resolve();
   }
@@ -135,7 +138,15 @@ class WatchRegistry {
         scanSkipped: skipScan
       };
       this.wallets.set(id, record);
-      if (!skipScan) {
+      if (!skipScan && this.scanner) {
+        record.historyScan = this.scanner();
+        void record.historyScan.run({from: 0, tip: this.node.chain.height})
+          .then(() => { record.historyComplete = true; })
+          .catch(error => {
+            record.scanError = error;
+            console.error('SPV rewind-free history scan failed:', error.message);
+          });
+      } else if (!skipScan) {
         const requestId = crypto.randomBytes(16).toString('hex');
         void this.wdb.rescan(0, {requestId}).catch(error => {
           record.scanError = error;
@@ -170,17 +181,24 @@ class WatchRegistry {
       && this.node.pool?.connected === true
       && walletTip >= tip;
     const scanComplete = record.scanSkipped === true
+      || record.historyComplete === true
       || (state.ready === true && state.status === 'complete');
     const ready = !record.scanError && scanComplete && synchronized;
     // A wallet that never requested a replay has no local scan state; report
     // the chain catch-up instead of a scan that is not running.
-    const scanStatus = record.scanSkipped === true ? 'complete' : state.status;
+    const scanning = record.historyScan && record.historyComplete !== true
+      && !record.scanError;
+    const scanStatus = record.scanSkipped === true ? 'complete'
+      : scanning ? 'scanning' : state.status;
+    const scanProgress = record.historyScan && record.historyScan.progress;
     return {
       network: 'main',
       walletId: record.id,
       status: ready ? 'ready' : (scanStatus === 'scanning' || scanStatus === 'waiting' ? scanStatus : 'waiting'),
       height: walletTip,
-      target: state.target == null ? null : state.target,
+      target: scanProgress && Number.isSafeInteger(scanProgress.target)
+        ? scanProgress.target
+        : (state.target == null ? null : state.target),
     };
   }
 
