@@ -625,7 +625,7 @@ async function readAsset(distDir, filename) {
   }
 }
 
-async function handle(req, res, {node, walletService, distDir, authority, origin}) {
+async function handle(req, res, {node, walletService, distDir, authority, origin, nodes}) {
   securityHeaders(res);
   let hostCount = 0;
   for (let i = 0; i < req.rawHeaders.length; i += 2) {
@@ -666,16 +666,11 @@ async function handle(req, res, {node, walletService, distDir, authority, origin
     throw new RequestError(400, 'Query parameters are not allowed here.');
 
   if (pathname === '/api/nodes') {
-    sendJSON(res, 200, {
-      network: NETWORK,
-      self: 'self',
-      nodes: [{id: 'self', label: selfLabel()},
-        ...visibleRemotes().map(entry => ({id: entry.id, label: entry.label}))]
-    });
+    sendJSON(res, 200, nodes.list());
     return;
   }
   if (pathname === '/api/nodes/probe') {
-    sendJSON(res, 200, await probeAll());
+    sendJSON(res, 200, await nodes.probe());
     return;
   }
   const requestedNode = req.headers['x-node'];
@@ -840,7 +835,22 @@ async function startGateway({node, walletService = null, port = DEFAULT_PORT, ho
     requestTimeout: 10000,
     connectionsCheckingInterval: 1000
   }, (req, res) => {
-    const task = handle(req, res, {node, walletService, distDir, authority, origin}).catch(err => {
+    const task = handle(req, res, {
+      node,
+      walletService,
+      distDir,
+      authority,
+      origin,
+      nodes: {
+        list: () => ({
+          network: NETWORK,
+          self: 'self',
+          nodes: [{id: 'self', label: selfLabel()},
+            ...visibleRemotes().map(entry => ({id: entry.id, label: entry.label}))]
+        }),
+        probe: probeAll
+      }
+    }).catch(err => {
       const requestFailure = err instanceof RequestError
         || (Number.isInteger(err?.status) && err.status >= 400 && err.status <= 599);
       if (!requestFailure && !req.aborted)

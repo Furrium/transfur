@@ -348,9 +348,11 @@ async function nodeGate() {
       redirect: 'error', signal: AbortSignal.timeout(8_000)});
     supported = response.ok;
   } catch { supported = false; }
-  if (!supported) return;
+  if (!supported) return false;
+  screen('nodes');
   await measure();
   await done;
+  return true;
 }
 
 async function api(path, payload, options = {}) {
@@ -741,7 +743,8 @@ async function main() {
   db = await openDb();
   vault = await storage();
   attach();
-  screen('nodes');
+  // The picker reveals itself only when the backend actually has a registry,
+  // so a flash of an empty node list never appears.
   await nodeGate();
   screen(vault ? 'unlock' : 'setup');
 }
