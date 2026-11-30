@@ -144,3 +144,11 @@ select {
   .activity-row { grid-template-columns: 1fr; }
   .activity-state { justify-self: start; text-align: start; }
 }
+
+.node-list { list-style: none; display: grid; gap: .5rem; padding: 0; margin: 1rem 0; }
+.node-list li { display: grid; grid-template-columns: auto 1fr auto auto; align-items: center; gap: .6rem;
+  padding: .6rem .75rem; border: 1px solid var(--line, #263041); border-radius: 10px; }
+.node-list li[data-selected="true"] { border-color: var(--accent); }
+.node-list .node-label { font-weight: 600; }
+.node-list .node-meta { color: var(--muted, #93a1b1); font-variant-numeric: tabular-nums; }
+.node-list .node-bad { color: #e0876a; }

@@ -34,6 +34,21 @@
       <p lang="zh-CN">此钱包需要启用 JavaScript，并在安全的浏览器环境中运行。</p>
     </noscript>
 
+    <section id="nodes" class="card narrow" hidden>
+      <h2 data-i18n="nodes.title"></h2>
+      <p class="hint" data-i18n="nodes.hint"></p>
+      <div class="switch">
+        <button id="node-auto" type="button" aria-pressed="true" data-i18n="nodes.auto"></button>
+        <button id="node-manual" type="button" aria-pressed="false" data-i18n="nodes.manual"></button>
+      </div>
+      <ul id="node-list" class="node-list" data-i18n-aria-label="nodes.title"></ul>
+      <div class="switch">
+        <button id="node-retest" type="button" data-i18n="nodes.retest"></button>
+        <button id="node-continue" type="button" data-i18n="nodes.continue"></button>
+      </div>
+      <p id="node-message" class="hint" aria-live="polite"></p>
+    </section>
+
     <section id="setup" class="card narrow" hidden>
       <p class="eyebrow" data-i18n="setup.eyebrow"></p>
       <h2 data-i18n="setup.title"></h2>

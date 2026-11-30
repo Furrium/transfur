@@ -42,7 +42,9 @@ const API = new Map([
   ['/api/watch', 'POST'],
   ['/api/coins', 'GET'],
   ['/api/history', 'GET'],
-  ['/api/transactions', 'POST']
+  ['/api/transactions', 'POST'],
+  ['/api/nodes', 'GET'],
+  ['/api/nodes/probe', 'GET']
 ]);
 
 class RequestError extends Error {
@@ -525,6 +527,83 @@ async function submitSPVTransaction(walletService, req) {
   });
 }
 
+
+// Optional list of sibling SPV gateways this deployment may route to. Every
+// entry is fixed by the operator; the browser can only pick an id, never an
+// arbitrary URL, so this cannot be turned into a request forwarder.
+// The official node always appears; TRANSFUR_SPV_NODES adds operator-specific
+// siblings next to it.
+const OFFICIAL_NODE = {
+  id: 'official',
+  label: '官方节点 hns.568131.xyz',
+  url: 'https://hns.568131.xyz',
+  authority: 'hns.568131.xyz'
+};
+
+function parseNodeList(value) {
+  let extra = [];
+  if (value) {
+    let raw;
+    try {
+      raw = JSON.parse(value);
+    } catch {
+      console.error('TRANSFUR_SPV_NODES is not valid JSON; only the official node is listed.');
+      raw = [];
+    }
+    if (Array.isArray(raw)) extra = raw.slice(0, 16);
+  }
+  const raw = [OFFICIAL_NODE, ...extra];
+  const nodes = [];
+  const seen = new Set(['self']);
+  for (const entry of raw) {
+    if (!entry || typeof entry !== 'object') continue;
+    if (typeof entry.id !== 'string' || !/^[a-z0-9][a-z0-9-]{0,23}$/.test(entry.id)) continue;
+    if (seen.has(entry.id)) continue;
+    let url;
+    try {
+      url = new URL(String(entry.url));
+    } catch {
+      continue;
+    }
+    if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password) continue;
+    if (url.pathname !== '/' || url.search || url.hash) continue;
+    seen.add(entry.id);
+    nodes.push({
+      id: entry.id,
+      label: typeof entry.label === 'string' ? entry.label.slice(0, 40) : entry.id,
+      host: url.hostname,
+      port: Number(url.port || (url.protocol === 'https:' ? 443 : 80)),
+      secure: url.protocol === 'https:',
+      authority: typeof entry.authority === 'string' ? entry.authority.slice(0, 255) : null
+    });
+  }
+  return nodes;
+}
+
+function remoteRequest(remote, authority, {path = '/api/status', method = 'GET', body = null,
+  headers = {}, timeoutMs = 4000}) {
+  return new Promise((resolve, reject) => {
+    const lib = remote.secure ? https : http;
+    const outgoing = {...headers, host: remote.authority || authority};
+    if (body) outgoing['content-length'] = body.length;
+    const request = lib.request({
+      host: remote.host,
+      port: remote.port,
+      path,
+      method,
+      headers: outgoing,
+      timeout: timeoutMs
+    }, response => {
+      const chunks = [];
+      response.on('data', chunk => chunks.push(chunk));
+      response.on('end', () => resolve({status: response.statusCode, headers: response.headers, body: Buffer.concat(chunks)}));
+    });
+    request.on('timeout', () => request.destroy(new Error('timeout')));
+    request.on('error', reject);
+    if (body) request.end(body); else request.end();
+  });
+}
+
 async function readAsset(distDir, filename) {
   try {
     const dir = await fs.lstat(distDir);
@@ -586,6 +665,47 @@ async function handle(req, res, {node, walletService, distDir, authority, origin
   if (pathname !== '/api/coins' && pathname !== '/api/history' && query !== null)
     throw new RequestError(400, 'Query parameters are not allowed here.');
 
+  if (pathname === '/api/nodes') {
+    sendJSON(res, 200, {
+      network: NETWORK,
+      self: 'self',
+      nodes: [{id: 'self', label: selfLabel()},
+        ...visibleRemotes().map(entry => ({id: entry.id, label: entry.label}))]
+    });
+    return;
+  }
+  if (pathname === '/api/nodes/probe') {
+    sendJSON(res, 200, await probeAll());
+    return;
+  }
+  const requestedNode = req.headers['x-node'];
+  if (typeof requestedNode === 'string' && requestedNode !== 'self') {
+    const remote = remoteNodes.find(entry => entry.id === requestedNode);
+    if (!remote) throw new RequestError(404, 'Unknown node.');
+    const chunks = [];
+    for await (const chunk of req) {
+      chunks.push(chunk);
+      if (chunks.reduce((total, item) => total + item.length, 0) > 1 << 20) {
+        throw new RequestError(413, 'Request body is too large.');
+      }
+    }
+    const body = chunks.length ? Buffer.concat(chunks) : null;
+    const headers = {};
+    if (req.headers['content-type']) headers['content-type'] = req.headers['content-type'];
+    const answer = await remoteRequest(remote, authority, {
+      path: req.url,
+      method: req.method,
+      body,
+      headers,
+      timeoutMs: 20_000
+    });
+    const passHeaders = {...answer.headers};
+    delete passHeaders['content-encoding'];
+    delete passHeaders['transfer-encoding'];
+    res.writeHead(answer.status, passHeaders);
+    res.end(answer.body);
+    return;
+  }
   if (asset) {
     const [filename, contentType] = asset;
     const body = await readAsset(distDir, filename);
@@ -662,6 +782,57 @@ async function startGateway({node, walletService = null, port = DEFAULT_PORT, ho
   let authority;
   let origin;
   let listenOrigin;
+  const remoteNodes = parseNodeList(process.env.TRANSFUR_SPV_NODES);
+
+  async function probeNode(remote) {
+    const started = Date.now();
+    try {
+      const answer = await remoteRequest(remote, authority, {path: '/api/status', timeoutMs: 3500});
+      const status = answer.status === 200 ? JSON.parse(answer.body.toString('utf8')) : null;
+      return {
+        id: remote.id,
+        label: remote.label,
+        ok: Boolean(status),
+        latencyMs: Date.now() - started,
+        height: Number.isSafeInteger(status?.height) ? status.height : null,
+        syncing: status?.syncing === true
+      };
+    } catch {
+      return {id: remote.id, label: remote.label, ok: false, latencyMs: null, height: null, syncing: null};
+    }
+  }
+
+  // When this deployment *is* the official host, listing it twice would only
+  // add a Cloudflare round trip to itself.
+  function visibleRemotes() {
+    if (authority === OFFICIAL_NODE.authority)
+      return remoteNodes.filter(entry => entry.id !== OFFICIAL_NODE.id);
+    return remoteNodes;
+  }
+
+  function selfLabel() {
+    return authority === OFFICIAL_NODE.authority ? '官方节点 hns.568131.xyz' : '当前节点';
+  }
+
+  async function probeAll() {
+    const started = process.hrtime.bigint();
+    const height = node.chain.height;
+    const localLatency = Math.max(1, Math.round(Number(process.hrtime.bigint() - started) / 1e6));
+    const nodes = [{
+      id: 'self',
+      label: selfLabel(),
+      ok: true,
+      latencyMs: localLatency,
+      height,
+      syncing: node.chain.synced !== true
+    }];
+    nodes.push(...await Promise.all(visibleRemotes().map(probeNode)));
+    nodes.sort((a, b) => (Number(b.ok) - Number(a.ok))
+      || (Number(a.syncing === true) - Number(b.syncing === true))
+      || ((a.latencyMs ?? Number.MAX_SAFE_INTEGER) - (b.latencyMs ?? Number.MAX_SAFE_INTEGER)));
+    return {network: NETWORK, nodes};
+  }
+
   const active = new Set();
   const server = http.createServer({
     maxHeaderSize: 8192,

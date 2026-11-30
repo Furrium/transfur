@@ -130,7 +130,7 @@ function showValidation(event) {
 }
 
 function screen(name) {
-  for (const id of ['setup', 'backup', 'unlock', 'wallet']) $(id).hidden = id !== name;
+  for (const id of ['nodes', 'setup', 'backup', 'unlock', 'wallet']) $(id).hidden = id !== name;
   $('lock').hidden = name !== 'wallet' && name !== 'backup';
 }
 
@@ -260,9 +260,103 @@ function resetLockTimer() {
   lockTimer = setTimeout(() => lock('vault.inactive'), unlockMs);
 }
 
+let nodeId = 'self';
+let nodeMode = 'auto';
+
+function rememberNode(id) {
+  nodeId = id;
+  try { localStorage.setItem('transfur-node', id); } catch { /* private mode */ }
+}
+
+function storedNode() {
+  try { return localStorage.getItem('transfur-node') || 'self'; } catch { return 'self'; }
+}
+
+// The picker runs before the wallet opens; the chosen id travels with every API
+// call so the gateway can route it to that sibling node.
+async function nodeGate() {
+  const list = $('node-list');
+  let measured = null;
+  const setMode = value => {
+    nodeMode = value;
+    $('node-auto').setAttribute('aria-pressed', String(value === 'auto'));
+    $('node-manual').setAttribute('aria-pressed', String(value === 'manual'));
+    render();
+  };
+  const render = () => {
+    if (!measured) return;
+    const {nodes} = measured;
+    list.replaceChildren(...nodes.map(node => {
+      const li = document.createElement('li');
+      li.dataset.selected = String(node.id === nodeId);
+      const radio = document.createElement('input');
+      radio.type = 'radio';
+      radio.name = 'node';
+      radio.checked = node.id === nodeId;
+      radio.disabled = nodeMode === 'auto' || !node.ok;
+      radio.onchange = () => { if (node.ok) { rememberNode(node.id); render(); } };
+      const label = document.createElement('span');
+      label.className = 'node-label';
+      label.textContent = node.label || node.id;
+      if (!node.ok) label.classList.add('node-bad');
+      const meta = document.createElement('span');
+      meta.className = 'node-meta';
+      meta.textContent = node.ok
+        ? `${node.latencyMs} ${t('nodes.ms')} · ${t('nodes.block')} ${node.height}${node.syncing ? ` · ${t('nodes.syncing')}` : ''}`
+        : t('nodes.unreachable');
+      li.append(radio, label, meta);
+      return li;
+    }));
+  };
+  const autoPick = nodes => {
+    // Fastest node whose height is within five blocks of the best, so a stale
+    // but quick node cannot win the race.
+    const usable = nodes.filter(node => node.ok && !node.syncing);
+    if (!usable.length) return 'self';
+    const bestHeight = Math.max(...usable.map(node => node.height ?? 0));
+    const fresh = usable.filter(node => (node.height ?? 0) >= bestHeight - 5);
+    fresh.sort((a, b) => (a.latencyMs ?? 1e9) - (b.latencyMs ?? 1e9));
+    return fresh[0]?.id || 'self';
+  };
+  const measure = async () => {
+    list.replaceChildren();
+    setCopy('node-message', 'nodes.testing');
+    try {
+      const response = await fetch('/api/nodes/probe', {cache: 'no-store', credentials: 'omit',
+        redirect: 'error', signal: AbortSignal.timeout(10_000)});
+      if (!response.ok) throw new Error('probe failed');
+      measured = await response.json();
+      if (!Array.isArray(measured.nodes) || !measured.nodes.length) throw new Error('no nodes');
+      if (nodeMode === 'auto') rememberNode(autoPick(measured.nodes));
+      else if (!measured.nodes.some(node => node.id === nodeId && node.ok)) rememberNode('self');
+      setCopy('node-message', '');
+      render();
+    } catch {
+      setCopy('node-message', 'error.serviceUnreachable');
+    }
+  };
+  $('node-auto').onclick = () => { setMode('auto'); void measure(); };
+  $('node-manual').onclick = () => setMode('manual');
+  $('node-retest').onclick = () => void measure();
+  const done = new Promise(resolve => { $('node-continue').onclick = () => resolve(true); });
+  rememberNode(storedNode());
+  if (nodeId !== 'self') setMode('manual');
+  // Servers without the node registry (the regtest preview) skip the picker.
+  let supported = false;
+  try {
+    const response = await fetch('/api/nodes', {cache: 'no-store', credentials: 'omit',
+      redirect: 'error', signal: AbortSignal.timeout(8_000)});
+    supported = response.ok;
+  } catch { supported = false; }
+  if (!supported) return;
+  await measure();
+  await done;
+}
+
 async function api(path, payload, options = {}) {
   let response;
   const headers = {};
+  if (nodeId && nodeId !== 'self') headers['X-Node'] = nodeId;
   if (payload) headers['Content-Type'] = 'application/json';
   if (options.walletId) headers['X-Wallet-ID'] = options.walletId;
   else if (network?.name === 'main' && walletId && path !== '/api/watch') headers['X-Wallet-ID'] = walletId;
@@ -647,6 +741,8 @@ async function main() {
   db = await openDb();
   vault = await storage();
   attach();
+  screen('nodes');
+  await nodeGate();
   screen(vault ? 'unlock' : 'setup');
 }
 
