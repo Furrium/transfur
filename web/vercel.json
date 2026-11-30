@@ -3,7 +3,7 @@
   "buildCommand": "echo \"assets are prebuilt in dist\"",
   "outputDirectory": "dist",
   "rewrites": [
-    {"source": "/api/:path*", "destination": "/api/proxy"},
-    {"source": "/api", "destination": "/api/proxy"}
+    {"source": "/api", "destination": "/api/proxy"},
+    {"source": "/api/:path*", "destination": "/api/proxy?upstream=:path*"}
   ]
 }
