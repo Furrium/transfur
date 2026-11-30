@@ -111,3 +111,23 @@ test('transaction review applies network, ownership, maturity, dust and fee cons
   assert.deepEqual(tx.outputs.map(output => output.address.toString('regtest')), [recipient, wallet.changeRing.getAddress().toString('regtest')]);
   assert.deepEqual(tx.outputs.map(output => output.value), [1_250_000, 1_750_000 - prepared.review.fee]);
 });
+
+test('accepts every standard BIP39 phrase length and derives deterministically', () => {
+  const Mnemonic = require('hsd/lib/hd/mnemonic');
+  for (const bits of [128, 160, 192, 224, 256]) {
+    const phrase = new Mnemonic({bits, language: 'english'}).getPhrase();
+    const wordCount = phrase.split(' ').length;
+    const first = openWallet(phrase, 'main');
+    const second = openWallet(phrase, 'main');
+    assert.equal(first.addresses.length, 6);
+    assert.deepEqual(first.addresses, second.addresses);
+    assert.equal(first.phrase.split(' ').length, wordCount);
+    assert.ok(first.addresses.every(address => /^hs1[0-9a-z]+$/.test(address)));
+  }
+});
+
+test('rejects phrase lengths that are not standard BIP39 sizes', () => {
+  const words = Array.from({length: 13}, () => 'abandon');
+  assert.throws(() => openWallet(words.join(' ')), error => error.code === 'error.phraseWordCount');
+  assert.throws(() => openWallet(''), error => error.code === 'error.phraseWordCount');
+});

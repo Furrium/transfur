@@ -23,12 +23,18 @@ const maxFee = 10_000;
 // Fixed recovery window; scan past empty addresses instead of guessing a gap limit.
 const REGTEST_BRANCH_DEPTH = 20;
 
+// Accept every standard BIP39 phrase length (12, 15, 18, 21 or 24 words).
+// All of them derive through the same m/44'/5353'/0' account.
+const PHRASE_WORD_COUNTS = new Set([12, 15, 18, 21, 24]);
+const PHRASE_BITS = new Set([128, 160, 192, 224, 256]);
+
 function newPhrase() {
   return new Mnemonic({bits: 128, language: 'english'}).getPhrase();
 }
 
 function normalizePhrase(phrase) {
-  if (typeof phrase !== 'string' || phrase.length > 240)
+  // 24 words plus numbered-list punctuation still fits comfortably in 400.
+  if (typeof phrase !== 'string' || phrase.length > 400)
     throw i18nError('error.phraseFormat');
 
   const clean = phrase.normalize('NFKD').toLowerCase()
@@ -40,7 +46,7 @@ function normalizePhrase(phrase) {
     .trim().replace(/\s+/g, ' ');
 
   const words = clean ? clean.split(' ') : [];
-  if (words.length !== 12)
+  if (!PHRASE_WORD_COUNTS.has(words.length))
     throw i18nError('error.phraseWordCount', {count: words.length});
   if (!words.every(word => /^[a-z]+$/.test(word)))
     throw i18nError('error.phraseCharacters');
@@ -53,7 +59,7 @@ function parsePhrase(phrase) {
   try { mnemonic = Mnemonic.fromPhrase(clean); } catch {
     throw i18nError('error.phraseChecksum');
   }
-  if (mnemonic.language !== 'english' || mnemonic.bits !== 128) {
+  if (mnemonic.language !== 'english' || !PHRASE_BITS.has(mnemonic.bits)) {
     throw i18nError('error.phraseUnsupported');
   }
   return mnemonic;
