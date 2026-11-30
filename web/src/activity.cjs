@@ -19,7 +19,8 @@ function validateRow(row, address, tip) {
   if (!row || typeof row.txid !== 'string' || !HEX_ID.test(row.txid)
       || !Number.isSafeInteger(row.height) || row.height < -1 || row.height > tip
       || !Number.isSafeInteger(row.time) || row.time < 0 || row.time > 8_640_000_000_000
-      || typeof row.coinbase !== 'boolean' || (row.inputsComplete !== undefined && row.inputsComplete !== false)
+      || typeof row.coinbase !== 'boolean'
+      || (row.inputsComplete !== undefined && typeof row.inputsComplete !== 'boolean')
       || !Array.isArray(row.inputs) || row.inputs.length > MAX_ITEMS
       || !Array.isArray(row.outputs) || row.outputs.length === 0 || row.outputs.length > MAX_ITEMS) throw invalid();
   const inputs = row.inputs.map(payment);

@@ -76,3 +76,20 @@ test('the receive QR contains the address as a bounded SVG matrix', () => {
   assert.match(qr.path, /^M\d+ \d+h1v1h-1z/);
   assert.throws(() => makeReceiveQR('not-an-address'));
 });
+
+test('activity accepts the explicit boolean inputsComplete that the SPV gateway sends', () => {
+  const complete = {txid: txid('c'), height: 4, time: 1_700_000_100, coinbase: false,
+    inputsComplete: true,
+    inputs: [{address, value: 2_000_000}],
+    outputs: [{address: other, value: 1_900_000}]};
+  const result = mergeActivity([page(4, [complete])], [address], 4);
+  assert.equal(result.rows.length, 1);
+  assert.equal(result.rows[0].kind, 'sent');
+  assert.equal(result.rows[0].value, -2_000_000);
+
+  const reward = {txid: txid('d'), height: 2, time: 1_690_000_000, coinbase: true,
+    inputsComplete: true, inputs: [], outputs: [{address, value: 100}]};
+  const merged = mergeActivity([page(4, [reward])], [address], 4);
+  assert.equal(merged.rows[0].kind, 'reward');
+  assert.equal(merged.rows[0].value, 100);
+});
