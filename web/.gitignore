@@ -1,0 +1,5 @@
+.vercel
+
+# Edge deploy scratch
+.wrangler/
+.vercel/
