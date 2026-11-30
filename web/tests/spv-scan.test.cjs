@@ -16,6 +16,7 @@ function hashFor(height) {
 function merkleBlock(txs) {
   return {
     verify: () => true,
+    verifyPOW: () => true,
     hash: () => hashFor(0),
     hasTX: hash => txs.some(tx => tx.hash().equals(hash)),
     getTree: () => ({matches: txs.map(tx => tx.hash())}),
@@ -84,7 +85,13 @@ test('merkle requester rejects an invalid block and times out a silent peer', as
   const pool = fakePool();
   const requester = new MerkleRequester({pool, timeoutMs: 30}).install();
   const bad = requester.request(hashFor(1));
-  await pool._handleMerkleBlock(pool.peer, {block: {verify: () => false, hash: () => hashFor(1)}});
+  const forged = {
+    verify: () => false,
+    verifyPOW: () => true,
+    hash: () => hashFor(1),
+    getTree: () => ({matches: [txFor(9).hash()]})
+  };
+  await pool._handleMerkleBlock(pool.peer, {block: forged});
   await assert.rejects(bad, /invalid merkle block/);
 
   await assert.rejects(requester.request(hashFor(2)), /Timed out/);

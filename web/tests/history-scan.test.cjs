@@ -15,6 +15,7 @@ function makeTx(id) {
 function makeBlock(txs) {
   return {
     verify: () => true,
+    verifyPOW: () => true,
     getTree: () => ({matches: txs.map(tx => tx.hash())})
   };
 }

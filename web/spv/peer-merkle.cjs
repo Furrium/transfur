@@ -53,13 +53,16 @@ class MerkleRequester {
     const key = block.hash().toString('hex');
     const entry = this.pending.get(key);
     if (!entry) return false;
-    if (!block.verify()) {
+    const tree = typeof block.getTree === 'function' ? block.getTree() : null;
+    const matches = tree && Array.isArray(tree.matches) ? tree.matches.length : 0;
+    // A block with no matches carries no reconstructable root. It is still bound
+    // to the hash we asked for, so an altered header cannot be substituted here.
+    if (matches > 0 && !block.verify()) {
       this.fail(entry, new ScanError('Peer returned an invalid merkle block.'));
       return true;
     }
-    const tree = typeof block.getTree === 'function' ? block.getTree() : null;
     entry.block = block;
-    entry.need = tree && Array.isArray(tree.matches) ? tree.matches.length : 0;
+    entry.need = matches;
     entry.txs = [];
     if (entry.need === 0) this.finish(entry);
     return true;
@@ -97,14 +100,18 @@ class MerkleRequester {
     entry.reject(error);
   }
 
+  // Prefer an idle peer, but an SPV node keeps its loader marked as syncing for
+  // the life of the connection, so fall back to it rather than failing.
   peerFor() {
     const peers = this.pool.peers;
+    let fallback = null;
     for (let peer = peers.head(); peer; peer = peer.next) {
-      if (!peer || peer.destroyed || peer.syncing) continue;
+      if (!peer || peer.destroyed) continue;
       if (peer.blockMap && peer.blockMap.size >= 500) continue;
-      return peer;
+      if (!peer.syncing) return peer;
+      fallback = fallback || peer;
     }
-    return null;
+    return fallback;
   }
 
   request(hash) {

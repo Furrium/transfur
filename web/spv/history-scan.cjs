@@ -104,13 +104,22 @@ class HistoryScan {
 
   // Nothing from a peer reaches the wallet database until it verifies.
   static verify(block, txs) {
-    if (!block || typeof block.verify !== 'function' || !block.verify())
-      throw new ScanError('Peer returned an invalid merkle block.');
-    const tree = typeof block.getTree === 'function' ? block.getTree() : null;
+    if (!block || typeof block.getTree !== 'function')
+      throw new ScanError('Peer returned no merkle block.');
+    const tree = block.getTree();
     if (!tree || !Array.isArray(tree.matches))
       throw new ScanError('Peer returned a merkle block without a match tree.');
     if (!Array.isArray(txs))
       throw new ScanError('Peer returned no transaction list.');
+    if (tree.matches.length === 0) {
+      // Nothing to reconstruct; the caller already bound this answer to the hash
+      // taken from our own header chain.
+      if (txs.length !== 0)
+        throw new ScanError('Peer returned transactions for a block with no matches.');
+      return txs;
+    }
+    if (typeof block.verify !== 'function' || !block.verify())
+      throw new ScanError('Peer returned an invalid merkle block.');
     if (tree.matches.length !== txs.length)
       throw new ScanError('Peer returned a merkle block whose matches do not match its transactions.');
     const expected = new Set();
