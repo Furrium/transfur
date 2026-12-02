@@ -17,6 +17,6 @@ services:
       # forwarded to loopback; binding 127.0.0.1 keeps the gateway off the LAN.
       TRANSFUR_MAINNET_SPV_HOST: 127.0.0.1
       TRANSFUR_MAINNET_SPV_PORT: "18446"
-      TRANSFUR_WEB_PUBLIC_ORIGIN: https://hns.568131.xyz
+      TRANSFUR_WEB_PUBLIC_ORIGIN: https://hns.ss
     volumes:
       - ${NAS_SPV_DATA_DIR:?Set NAS_SPV_DATA_DIR to a NAS-local directory}:/var/lib/transfur-mainnet-spv

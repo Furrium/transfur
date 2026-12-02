@@ -178,11 +178,11 @@ report `status:"ready"`. Then switch only the proxy upstream and keep the old
 SPV service running:
 
 ```sh
-conf=/www/server/panel/vhost/nginx/hns.568131.xyz.conf
+conf=/www/server/panel/vhost/nginx/hns.ss.conf
 cp -p "$conf" "$conf.bak.$(date +%Y%m%d-%H%M%S)"
 sed -i 's#proxy_pass http://127.0.0.1:18446;#proxy_pass http://100.74.87.2:18446;#' "$conf"
 /www/server/nginx/sbin/nginx -t && /www/server/nginx/sbin/nginx -s reload
-curl -sS --resolve hns.568131.xyz:443:127.0.0.1 https://hns.568131.xyz/api/status
+curl -sS --resolve hns.ss:443:127.0.0.1 https://hns.ss/api/status
 ```
 
 Restart the container with `docker stop -t 60 transfur-mainnet-spv` before replacing

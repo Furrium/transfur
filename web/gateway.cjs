@@ -535,9 +535,9 @@ async function submitSPVTransaction(walletService, req) {
 // siblings next to it.
 const OFFICIAL_NODE = {
   id: 'official',
-  label: '官方节点 hns.568131.xyz',
-  url: 'https://hns.568131.xyz',
-  authority: 'hns.568131.xyz'
+  label: '官方节点 hns.ss',
+  url: 'https://hns.ss',
+  authority: 'hns.ss'
 };
 
 function parseNodeList(value) {
@@ -806,7 +806,7 @@ async function startGateway({node, walletService = null, port = DEFAULT_PORT, ho
   }
 
   function selfLabel() {
-    return authority === OFFICIAL_NODE.authority ? '官方节点 hns.568131.xyz' : '当前节点';
+    return authority === OFFICIAL_NODE.authority ? '官方节点 hns.ss' : '当前节点';
   }
 
   async function probeAll() {

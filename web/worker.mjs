@@ -1,6 +1,6 @@
 // Cloudflare Worker: serves the built wallet and forwards /api/* to the
 // official SPV gateway, so the hosted copy is same-origin for the browser.
-const UPSTREAM = 'hns.568131.xyz';
+const UPSTREAM = 'hns.ss';
 
 export default {
   async fetch(request, env) {

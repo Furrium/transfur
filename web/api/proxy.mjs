@@ -5,7 +5,7 @@
 // address with TRANSFUR_API_IP if the server moves.
 import https from 'node:https';
 
-const ORIGIN_HOST = process.env.TRANSFUR_API_HOST || 'hns.568131.xyz';
+const ORIGIN_HOST = process.env.TRANSFUR_API_HOST || 'hns.ss';
 const ORIGIN_IP = process.env.TRANSFUR_API_IP || '186.241.68.236';
 
 function forward(request, path, body) {

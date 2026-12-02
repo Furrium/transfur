@@ -15,7 +15,7 @@ Environment=NODE_BACKEND=js
 Environment=NODE_ENV=production
 Environment=TRANSFUR_MAINNET_SPV_PREFIX=/var/lib/transfur-mainnet-spv
 Environment=TRANSFUR_MAINNET_SPV_PORT=18446
-Environment=TRANSFUR_WEB_PUBLIC_ORIGIN=https://hns.568131.xyz
+Environment=TRANSFUR_WEB_PUBLIC_ORIGIN=https://hns.ss
 ExecStart=/usr/local/bin/node /opt/transfur-web-wallet/web/mainnet-spv.cjs
 Restart=on-failure
 RestartSec=10
