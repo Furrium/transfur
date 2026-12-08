@@ -211,6 +211,14 @@
 
     .table {
       &__row {
+        // The type dropdown opens downward out of its cell. Every cell clips its overflow
+        // (see .table__row__item in the table stylesheet) so a long value cannot spill,
+        // which is right for a value and wrong for a menu: the panel was cut to the height
+        // of its own cell, which is what made it look trapped inside the table.
+        &__item.records-table__create-record__record-type-dropdown {
+          overflow: visible;
+        }
+
         &__item {
           @extend %row-nowrap;
 
@@ -527,7 +535,6 @@ body.bob-theme-dark .activate-import-review--shakex {
 }
 
 .records-table--shakex {
-  overflow-x: auto;
   .table__header {
     height: auto;
     min-height: 1.8rem;
