@@ -101,12 +101,18 @@ class CreateRecord extends Component {
           <TableItem>
             <div className="records-table__actions">
               <button
+                type="button"
                 className="records-table__actions__accept"
-                disabled={this.state.errorMessage}
+                aria-label={this.context.t('save')}
+                title={this.context.t('save')}
+                disabled={Boolean(this.state.errorMessage)}
                 onClick={this.createRecord}
               />
-              <div
+              <button
+                type="button"
                 className="records-table__actions__cancel"
+                aria-label={this.context.t('cancel')}
+                title={this.context.t('cancel')}
                 onClick={this.cancel}
               />
             </div>
@@ -120,6 +126,7 @@ class CreateRecord extends Component {
     return !this.props.disabled && (
       <TableRow className="records-table__create-record">
         <button
+          type="button"
           className="records-table__create-record__create-btn"
           onClick={() => this.setState({isCreating: true})}
         >

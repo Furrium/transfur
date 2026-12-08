@@ -120,6 +120,7 @@ class EditableRecord extends Component {
 
   renderEditableRow() {
     const {className = ''} = this.props;
+    const {t} = this.context;
     return (
       <TableRow className={`records-table__create-record ${className}`}>
         <div className="records-table__create-record__error-message">
@@ -134,12 +135,18 @@ class EditableRecord extends Component {
                 !this.props.disabled && (
                   <>
                     <button
+                      type="button"
                       className="records-table__actions__accept"
-                      disabled={this.state.errorMessage}
+                      aria-label={t('save')}
+                      title={t('save')}
+                      disabled={Boolean(this.state.errorMessage)}
                       onClick={this.editRecord}
                     />
                     <button
+                      type="button"
                       className="records-table__actions__cancel"
+                      aria-label={t('cancel')}
+                      title={t('cancel')}
                       onClick={this.cancel}
                     />
                   </>
@@ -154,6 +161,11 @@ class EditableRecord extends Component {
 
   renderRow() {
     const {className = ''} = this.props;
+    const {t} = this.context;
+
+    // These were divs with an onClick, so the only way to edit or delete a record was to
+    // hit a pair of 16px icons with the pointer - they could not be tabbed to, announced,
+    // or triggered from the keyboard at all.
     return (
       <TableRow className={className}>
         <TableItem className="record__type">{DROPDOWN_TYPES[this.state.currentTypeIndex].label}</TableItem>
@@ -163,12 +175,18 @@ class EditableRecord extends Component {
             {
               !this.props.disabled && (
                 <>
-                  <div
+                  <button
+                    type="button"
                     className="records-table__actions__edit"
+                    aria-label={t('edit')}
+                    title={t('edit')}
                     onClick={() => this.setState({isEditing: true})}
                   />
-                  <div
+                  <button
+                    type="button"
                     className="records-table__actions__remove"
+                    aria-label={t('remove')}
+                    title={t('remove')}
                     onClick={this.props.onRemove}
                   />
                 </>

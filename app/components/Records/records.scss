@@ -46,9 +46,11 @@
     &__remove,
     &__accept,
     &__cancel {
-      width: 1rem;
-      height: 1rem;
-      background-size: contain;
+      // 24px hit area with a 14px glyph: the icons themselves stay quiet, but the thing
+      // you have to click is no longer the size of the icon.
+      width: 1.5rem;
+      height: 1.5rem;
+      background-size: 0.875rem 0.875rem;
       background-repeat: no-repeat;
       background-color: transparent;
       background-position: center;
@@ -119,10 +121,10 @@
       }
 
       &__item:nth-of-type(2) {
-        flex: 1 0 16rem;
-        text-overflow: ellipsis;
-        overflow: hidden;
-        white-space: nowrap;
+        flex: 1 1 16rem;
+        min-width: 0;
+        overflow-wrap: anywhere;
+        white-space: normal;
       }
 
       &__item:nth-of-type(3) {
@@ -150,10 +152,12 @@
       padding-bottom: 0.15rem;
     }
 
+    // `display: contents` drops this wrapper out of the box tree so its children line up
+    // with the columns above them. As a plain div it was the row's only in-flow child, so
+    // the dropdown, the input and the buttons were laid out inside it and drifted out of
+    // alignment with the header.
     &__inputs {
-      @extend %row-nowrap;
-      flex: 0 0 auto;
-      width: 100%;
+      display: contents;
     }
 
     &__create-btn {
@@ -214,7 +218,9 @@
             flex: 1 1 auto;
             width: 0;
             border: none;
-            border-bottom: 1px dashed rgba($black, 0.1);
+            border-bottom: 1px dashed var(--fns-border-strong, #c2c2c2);
+            background-color: transparent;
+            color: var(--fns-text, #16161a);
             outline: none;
           }
         }
@@ -224,8 +230,8 @@
 
   &__action-row {
     @extend %row-nowrap;
-    background-color: $athens-gray;
-    border: 1px solid darken($athens-gray, 5);
+    background-color: rgb(var(--fns-text-rgb, 22 22 26) / 0.04);
+    border: 1px solid var(--fns-border, #e2e2e2);
     align-items: center;
     justify-content: flex-end;
 
@@ -411,9 +417,14 @@ body.bob-theme-dark {
   &__type {
     user-select: none;
   }
+  // pre-wrap, not pre: a record keeps its spacing but is allowed to break. `pre` held every
+  // value on one line, which is what pushed the table wider than its panel and left long
+  // TXT and DS values unreadable.
   &__value {
-    font-family: "Roboto Mono" !important;
-    white-space: pre !important;
+    font-family: "Roboto Mono", monospace !important;
+    white-space: pre-wrap !important;
+    overflow-wrap: anywhere;
+    word-break: break-word;
   }
 }
 
