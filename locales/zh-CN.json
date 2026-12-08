@@ -179,6 +179,8 @@
   "domainDetails": "域名详情",
   "domainManagerEmpty": "未找到域名",
   "domainSearchPlaceholder": "搜索您的域名",
+  "domainStatusExpiring": "即将到期",
+  "domainStatusOwned": "已拥有",
   "domains": "个域名",
   "domainsPlural": "域名",
   "done": "完成",

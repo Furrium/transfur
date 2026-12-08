@@ -9,10 +9,8 @@ import './domain-manager.scss';
 import { clientStub as aClientStub } from '../../background/analytics/client';
 import fs from 'fs';
 import ClaimNameForPayment from './ClaimNameForPayment';
-import {HeaderItem, HeaderRow, Table, TableItem, TableRow} from "../../components/Table";
 import Blocktime from "../../components/Blocktime";
 import BidSearchInput from "../../components/BidSearchInput";
-import {displayBalance} from "../../utils/balances";
 import {getPageIndices} from "../../utils/pageable";
 import c from "classnames";
 import Dropdown from "../../components/Dropdown";
@@ -23,10 +21,8 @@ import {showError, showSuccess} from "../../ducks/notifications";
 import dbClient from "../../utils/dbClient";
 import BulkFinalizeWarningModal from "./BulkFinalizeWarningModal";
 import {I18nContext} from "../../utils/i18n";
-import {getExchangeListings} from "../../ducks/exchange";
-import {LISTING_STATUS} from "../../constants/exchange";
-import {listingStatusToI18nKey} from "../../utils/shakedex";
 import {formatAtomicBatchFailure} from '../../utils/transactionNotifications';
+import {DOMAIN_STATUS, domainExpiresAt, domainStatus} from '../../utils/domainStatus';
 
 const {dialog} = require('electron');
 
@@ -44,7 +40,6 @@ const ITEM_PER_DROPDOWN = [
 
 const DM_ITEMS_PER_PAGE_KEY = 'domain-manager-items-per-page';
 const DM_SORT_BY_KEY = 'domain-manager-sort-by';
-const DM_SHAKEDEX_STATUS_CACHE_KEY = 'domain-manager-shakedex-status-cache';
 const AVERAGE_BLOCK_TIME = 10 * 60 * 1000;
 
 const SORT_DROPDOWN = [
@@ -57,12 +52,9 @@ const SORT_DROPDOWN = [
 class DomainManager extends Component {
   static propTypes = {
     isFetching: PropTypes.bool.isRequired,
-    isLoadingShakedexListings: PropTypes.bool.isRequired,
-    getExchangeListings: PropTypes.func.isRequired,
     getMyNames: PropTypes.func.isRequired,
     namesList: PropTypes.array.isRequired,
     names: PropTypes.object.isRequired,
-    shakedexListings: PropTypes.array.isRequired,
   };
 
   static contextType = I18nContext;
@@ -75,15 +67,11 @@ class DomainManager extends Component {
     currentPageIndex: 0,
     itemsPerPage: 10,
     sortBy: 'name-asc',
-    cachedShakedexListings: [],
   };
 
   shouldComponentUpdate(nextProps, nextState) {
     return this.props.namesList.join('') !== nextProps.namesList.join('')
-      || this.getShakedexListingsKey(this.props.shakedexListings) !== this.getShakedexListingsKey(nextProps.shakedexListings)
       || this.props.isFetching !== nextProps.isFetching
-      || this.props.isLoadingShakedexListings !== nextProps.isLoadingShakedexListings
-      || this.getShakedexListingsKey(this.state.cachedShakedexListings) !== this.getShakedexListingsKey(nextState.cachedShakedexListings)
       || this.state.query !== nextState.query
       || this.state.isShowingNameClaimForPayment !== nextState.isShowingNameClaimForPayment
       || this.state.isShowingBulkTransfer !== nextState.isShowingBulkTransfer
@@ -95,8 +83,6 @@ class DomainManager extends Component {
 
   async componentDidMount() {
     this.props.getMyNames();
-    this.props.getExchangeListings();
-    this.loadCachedShakedexListings();
     const itemsPerPage = await dbClient.get(DM_ITEMS_PER_PAGE_KEY);
     const sortBy = await dbClient.get(DM_SORT_BY_KEY);
 
@@ -106,20 +92,6 @@ class DomainManager extends Component {
     });
 
     analytics.screenView('Domain Manager');
-  }
-
-  componentDidUpdate(prevProps) {
-    if (prevProps.wid !== this.props.wid) {
-      this.loadCachedShakedexListings();
-    }
-
-    if (
-      !this.props.isLoadingShakedexListings
-      && this.props.shakedexListings.length
-      && this.getShakedexListingsKey(prevProps.shakedexListings) !== this.getShakedexListingsKey(this.props.shakedexListings)
-    ) {
-      this.saveCachedShakedexListings(this.props.shakedexListings);
-    }
   }
 
   onChange = (name) => (e) => {
@@ -169,93 +141,6 @@ class DomainManager extends Component {
 
     return domain.renewal + network.names.renewalWindow;
   }
-
-  getShakedexListingsKey(listings = []) {
-    return listings
-      .map(listing => `${listing?.nameLock?.name || ''}:${listing?.status || ''}:${listing?.blocksUntilFinalize || ''}`)
-      .sort()
-      .join('|');
-  }
-
-  getShakedexStatusCacheKey() {
-    return `${DM_SHAKEDEX_STATUS_CACHE_KEY}:${this.props.wid || 'default'}`;
-  }
-
-  async loadCachedShakedexListings() {
-    const cachedShakedexListings = await dbClient.get(this.getShakedexStatusCacheKey());
-
-    if (Array.isArray(cachedShakedexListings)) {
-      this.setState({ cachedShakedexListings });
-    }
-  }
-
-  async saveCachedShakedexListings(listings) {
-    const cachedShakedexListings = listings.map(listing => ({
-      nameLock: {
-        name: listing?.nameLock?.name,
-        transferTxHash: listing?.nameLock?.transferTxHash,
-      },
-      status: listing?.status,
-      blocksUntilFinalize: listing?.blocksUntilFinalize,
-      marketSubmission: listing?.marketSubmission,
-      marketSale: listing?.marketSale,
-      supersededByOwner: listing?.supersededByOwner,
-    })).filter(listing => listing.nameLock.name);
-
-    await dbClient.put(this.getShakedexStatusCacheKey(), cachedShakedexListings);
-    this.setState({ cachedShakedexListings });
-  }
-
-  getShakedexListingMap() {
-    const listingMap = new Map();
-    const listings = this.props.shakedexListings.length
-      ? this.props.shakedexListings
-      : this.state.cachedShakedexListings;
-
-    for (const listing of listings || []) {
-      const name = listing?.nameLock?.name;
-      if (name) {
-        listingMap.set(name, listing);
-      }
-    }
-
-    return listingMap;
-  }
-
-  getShakedexStatusLabel(listing) {
-    const {t} = this.context;
-
-    if (!listing) {
-      return t('notApplicable');
-    }
-
-    if (listing.status === LISTING_STATUS.ACTIVE) {
-      return listing.marketSubmission ? t('listedOnShakedex') : t('proofReady');
-    }
-
-    const i18nKey = listingStatusToI18nKey(listing.status);
-    let statusText = i18nKey ? t(i18nKey) : listing.status;
-
-    if (listing.status === LISTING_STATUS.TRANSFER_CONFIRMED_LOCKUP && listing.blocksUntilFinalize > 0) {
-      statusText = `${t('waitingForTransferShort')} ${listing.blocksUntilFinalize} ${t('blocks')}`;
-    }
-
-    return statusText;
-  }
-
-  isShakedexListed(listing) {
-    return Boolean(listing && listing.status !== LISTING_STATUS.FINALIZE_CANCEL_CONFIRMED);
-  }
-
-  listOnShakedex = (event, name) => {
-    event.stopPropagation();
-    this.props.history.push(`/exchange?createListing=1&name=${encodeURIComponent(name)}`);
-  };
-
-  openShakedex = (event, name) => {
-    event.stopPropagation();
-    this.props.history.push(`/exchange?listing=${encodeURIComponent(name)}`);
-  };
 
   getSortDropdownItems() {
     const { t } = this.context;
@@ -468,10 +353,6 @@ class DomainManager extends Component {
     const start = i * n;
     const end = start + n;
     const sortItems = this.getSortDropdownItems();
-    const shakedexListingMap = this.getShakedexListingMap();
-    const isCheckingShakedexListings = this.props.isLoadingShakedexListings
-      && !this.props.shakedexListings.length
-      && !this.state.cachedShakedexListings.length;
 
     return (
       <div className="domain-manager">
@@ -523,34 +404,19 @@ class DomainManager extends Component {
             />
           </div>
         </div>
-        <Table className="domain-manager__table">
-          <HeaderRow>
-            <HeaderItem>{t('domain')}</HeaderItem>
-            <HeaderItem>{t('expiresOn')}</HeaderItem>
-            <HeaderItem>{t('shakedex')}</HeaderItem>
-            <HeaderItem>{t('hnsPaid')}</HeaderItem>
-            <HeaderItem />
-          </HeaderRow>
-          {namesList.length ? namesList.slice(start, end).map((name) => {
-            const shakedexListing = shakedexListingMap.get(name);
-            return (
-              <DomainRow
-                key={`${name}`}
-                name={name}
-                t={t}
-                shakedexStatusLabel={this.getShakedexStatusLabel(shakedexListing)}
-                isShakedexListed={this.isShakedexListed(shakedexListing)}
-                isCheckingShakedexListings={isCheckingShakedexListings}
-                onListOnShakedex={(event) => this.listOnShakedex(event, name)}
-                onOpenShakedex={(event) => this.openShakedex(event, name)}
-                onClick={() => history.push(`/domain_manager/${name}`)}
-              />
-            );
-          }) :
-          <TableRow className="table__empty-row">
-            {this.context.t('domainManagerEmpty')}
-          </TableRow>}
-        </Table>
+        <div className="domain-manager__list">
+          {namesList.length ? namesList.slice(start, end).map(name => (
+            <DomainCard
+              key={name}
+              name={name}
+              t={t}
+              height={this.props.height}
+              onClick={() => history.push(`/domain_manager/${name}`)}
+            />
+          )) : (
+            <div className="domain-manager__empty-row">{t('domainManagerEmpty')}</div>
+          )}
+        </div>
       </div>
     );
   }
@@ -641,16 +507,12 @@ export default withRouter(
     state => ({
       names: state.myDomains.names,
       isFetching: state.myDomains.isFetching,
-      isLoadingShakedexListings: state.exchange.isLoadingListings,
       namesList: Object.keys(state.myDomains.names),
-      shakedexListings: state.exchange.listings,
       height: state.node.chain.height,
       network: state.wallet.network,
-      wid: state.wallet.wid,
     }),
     dispatch => ({
       getMyNames: () => dispatch(myDomainsActions.getMyNames()),
-      getExchangeListings: () => dispatch(getExchangeListings()),
       finalizeAll: () => dispatch(finalizeAll()),
       showSuccess: (message) => dispatch(showSuccess(message)),
       showError: (message) => dispatch(showError(message)),
@@ -659,83 +521,53 @@ export default withRouter(
 );
 
 
-const DomainRow = connect(
+// One domain, one row. The list stopped being a table because a table gives every column
+// the same weight, and three of the five columns were about a marketplace listing rather
+// than about the name. What is left is what an owner has to act on: the name itself, where
+// it stands, and when it lapses.
+const STATUS_LABEL = {
+  [DOMAIN_STATUS.OWNED]: 'domainStatusOwned',
+  [DOMAIN_STATUS.EXPIRING]: 'domainStatusExpiring',
+  [DOMAIN_STATUS.EXPIRED]: 'expired',
+  [DOMAIN_STATUS.TRANSFERRING]: 'transferring',
+};
+
+const DomainCard = connect(
   state => ({
     names: state.myDomains.names,
     network: state.wallet.network,
   }),
-)(_DomainRow);
+)(_DomainCard);
 
-function _DomainRow(props) {
-  const {
-    name,
-    names,
-    onClick,
-    network,
-    t,
-    shakedexStatusLabel,
-    isShakedexListed,
-    isCheckingShakedexListings,
-    onListOnShakedex,
-    onOpenShakedex,
-  } = props;
+function _DomainCard(props) {
+  const {name, names, network, height, onClick, t} = props;
+  const domain = names[name] || {};
+  const renewalWindow = networks[network] && networks[network].names
+    ? networks[network].names.renewalWindow
+    : undefined;
+  const status = domainStatus(domain, height, renewalWindow);
+  const expiresAt = domainExpiresAt(domain, renewalWindow);
+
   return (
-    <TableRow key={`${name}`} onClick={onClick}>
-      <TableItem>{formatName(name)}</TableItem>
-      <TableItem>
-        {isCheckingShakedexListings ? (
-          <span className="domain-manager__shakedex-loading-text">
-            {t('loadingShakedexListings')}
-          </span>
-        ) : isShakedexListed ? (
-          <div className="domain-manager__shakedex-expiry-note">
-            <strong>{t('inShakedex')}</strong>
-            <span>{t('shakedexExpiryManaged')}</span>
-          </div>
-        ) : (
-          <Blocktime
-            height={names[name].renewal + networks[network].names.renewalWindow}
-            format="ll"
-            fromNow
-          />
-        )}
-      </TableItem>
-      <TableItem>
-        <span className={c('domain-manager__shakedex-badge', {
-          'domain-manager__shakedex-badge--active': isShakedexListed,
-          'domain-manager__shakedex-badge--loading': isCheckingShakedexListings,
-        })}>
-          {isCheckingShakedexListings ? t('loadingShakedex') : shakedexStatusLabel}
+    <button
+      type="button"
+      className={c('domain-card', status ? `domain-card--${status}` : null)}
+      onClick={onClick}
+      title={formatName(name)}
+    >
+      <span className="domain-card__name">{formatName(name)}</span>
+      {status ? (
+        <span className={`domain-card__status domain-card__status--${status}`}>
+          {t(STATUS_LABEL[status])}
         </span>
-      </TableItem>
-      <TableItem>{displayBalance(names[name].highest, true)}</TableItem>
-      <TableItem>
-        {isCheckingShakedexListings ? (
-          <button
-            className="domain-manager__row-action"
-            disabled
-            title={t('loadingShakedexListings')}
-          >
-            {t('checking')}
-          </button>
-        ) : isShakedexListed ? (
-          <button
-            className="domain-manager__row-action"
-            title={t('openShakedex')}
-            onClick={onOpenShakedex}
-          >
-            {t('open')}
-          </button>
-        ) : (
-          <button
-            className="domain-manager__row-action"
-            title={t('listOnShakedex')}
-            onClick={onListOnShakedex}
-          >
-            {t('list')}
-          </button>
-        )}
-      </TableItem>
-    </TableRow>
+      ) : null}
+      <span className="domain-card__meta">
+        <span className="domain-card__meta-label">{t('expiresOn')}</span>
+        <span className="domain-card__meta-value">
+          {expiresAt === null ? '\u2014' : <Blocktime height={expiresAt} format="ll" fromNow />}
+        </span>
+      </span>
+      <span className="domain-card__chevron" aria-hidden="true" />
+    </button>
   );
 }

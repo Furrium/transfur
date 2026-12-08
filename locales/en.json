@@ -179,6 +179,8 @@
   "domainDetails": "Domain Details",
   "domainManagerEmpty": "No domains found",
   "domainSearchPlaceholder": "Search your domains",
+  "domainStatusExpiring": "Expiring soon",
+  "domainStatusOwned": "Owned",
   "domains": "domain(s)",
   "domainsPlural": "domains",
   "done": "Done",
