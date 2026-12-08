@@ -2,9 +2,9 @@ name: Build and Test
 
 on:
   push:
-    branches: [main]
+    branches: [main, windows]
   pull_request:
-    branches: [main]
+    branches: [main, windows]
   workflow_call:
     inputs:
       distribute:

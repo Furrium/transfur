@@ -7,6 +7,20 @@ integrated full node and name-auction manager. It is a customized build of
 **Status: early development.** Treat these builds as beta and test with a fresh
 wallet on a test network before using real funds.
 
+## Branches
+
+| Branch | What lives there |
+| --- | --- |
+| `main` | Shared branch. Receives the browser wallet under `web/` and anything both targets use. |
+| `windows` | The desktop application in `app/`. All desktop changes go here. |
+
+The two share `app/` and `locales/`, so `main` can change code that `windows`
+ships. Merging `main` into `windows` is the point where that has to be read rather
+than assumed: a clean merge means the text did not overlap, not that the behavior
+is unchanged. A global CSS rule added for the browser wallet once reached
+`app/global.scss` this way and resized every field in the desktop app; the browser
+wallet does not even load that stylesheet, so the block only ever applied here.
+
 ## Supported builds
 
 | Platform | Architecture | Installer |
