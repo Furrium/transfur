@@ -16,6 +16,58 @@ class EditableRecord extends Component {
     onEdit: PropTypes.func.isRequired,
     onRemove: PropTypes.func.isRequired,
     disabled: PropTypes.bool,
+    // A row that is mid-edit holds text the parent cannot see. It registers a way to finish
+    // that edit here, so submitting can offer to include it instead of silently leaving the
+    // typed value behind.
+    pendingId: PropTypes.string,
+    index: PropTypes.number,
+    registerPending: PropTypes.func,
+  };
+
+  componentDidMount() {
+    this.syncPending();
+  }
+
+  componentWillUnmount() {
+    if (this.props.registerPending) {
+      this.props.registerPending(this.props.pendingId, null);
+    }
+  }
+
+  // Validates what is in the inputs and returns the record, leaving the row in view-once
+  // state. Every caller that wants the record goes through here, so the tick and "submit
+  // everything" cannot disagree about what is valid.
+  commit = () => {
+    const {label: type} = DROPDOWN_TYPES[this.state.currentTypeIndex];
+
+    let record;
+    try {
+      record = deserializeRecord({type, value: this.state.value}, this.context.t);
+    } catch (e) {
+      this.setState({errorMessage: e.message});
+      throw e;
+    }
+
+    const errorMessage = validate(record, this.context.t);
+    if (errorMessage) {
+      this.setState({errorMessage});
+      throw new Error(errorMessage);
+    }
+
+    this.setState({isEditing: false, errorMessage: ''});
+    return record;
+  };
+
+  syncPending = () => {
+    const {pendingId, index, registerPending} = this.props;
+
+    if (!registerPending) {
+      return;
+    }
+
+    registerPending(pendingId, this.state.isEditing
+      ? {kind: 'edit', index, commit: this.commit}
+      : null);
   };
 
   constructor(props) {
@@ -30,7 +82,7 @@ class EditableRecord extends Component {
     };
   }
 
-  componentDidUpdate(prevProps) {
+  componentDidUpdate(prevProps, prevState) {
     const {type} = this.props.record || {};
     const currentTypeIndex = DROPDOWN_TYPES.findIndex(d => d.label === type);
 
@@ -41,6 +93,11 @@ class EditableRecord extends Component {
         errorMessage: '',
         currentTypeIndex: Math.max(currentTypeIndex, 0),
       });
+      return;
+    }
+
+    if (this.state.isEditing !== prevState.isEditing) {
+      this.syncPending();
     }
   }
 
@@ -56,29 +113,18 @@ class EditableRecord extends Component {
   };
 
   editRecord = () => {
-    const {value, currentTypeIndex} = this.state;
-    const {label: type} = DROPDOWN_TYPES[currentTypeIndex];
-
-    if (this.props.disabled) return;
+    if (this.props.disabled) {
+      return;
+    }
 
     let record;
     try {
-      record = deserializeRecord({type, value}, this.context.t);
+      record = this.commit();
     } catch (e) {
-      this.setState({errorMessage: e.message});
       return;
     }
 
-    const errorMessage = validate(record, this.context.t);
-    if (errorMessage) {
-      this.setState({errorMessage});
-      return;
-    }
-
-    this.props.onEdit(record).then(() => this.setState({
-      isEditing: false,
-      errorMessage: '',
-    })).catch(e => this.setState({
+    this.props.onEdit(record).catch(e => this.setState({
       errorMessage: e.message,
     }));
   };

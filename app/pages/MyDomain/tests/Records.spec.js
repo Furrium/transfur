@@ -460,3 +460,98 @@ test('activation import ignores a file dialog result after context changes', asy
   t.equal(component.state.isImporting, false);
   t.end();
 });
+
+// A row that is being edited holds text the parent cannot see. Submitting used to be
+// disabled until something was staged, so a half-typed row left a dead button and no
+// explanation, and pressing submit without the tick wrote nothing at all.
+test('a half-typed row makes submit pressable and asks before sending', t => {
+  const {component} = makeRecords();
+  let sent = 0;
+  component.sendUpdate = async () => { sent += 1; };
+
+  t.equal(component.state.pendingCount, 0, 'nothing pending at rest');
+  component.registerPending('example-0', {kind: 'edit', index: 0, commit: async () => null});
+  t.equal(component.state.pendingCount, 1, 'the row is counted');
+
+  component.onSubmitClick();
+  t.equal(component.state.isConfirmingSubmit, true, 'submitting asks first');
+  t.equal(sent, 0, 'and sends nothing yet');
+
+  component.cancelSubmit();
+  t.equal(component.state.isConfirmingSubmit, false, 'cancel closes it');
+  t.equal(sent, 0, 'with nothing sent');
+  t.end();
+});
+
+test('a row that stops editing stops counting', t => {
+  const {component} = makeRecords();
+  component.registerPending('example-0', {kind: 'edit', index: 0, commit: async () => null});
+  t.equal(component.state.pendingCount, 1);
+  component.registerPending('example-0', null);
+  t.equal(component.state.pendingCount, 0);
+  t.end();
+});
+
+test('submitting everything applies the in-progress rows in one transaction', async t => {
+  let submitted = null;
+  const {component} = makeRecords({resource: {records: [{type: 'NS', ns: 'old.example.'}]}});
+  component.sendUpdate = async resource => { submitted = resource; };
+  component.registerPending('example-0', {kind: 'edit', index: 0, commit: async () => ({type: 'NS', ns: 'new.example.'})});
+  component.registerPending('example-create', {kind: 'create', index: null, commit: async () => ({type: 'TXT', txt: ['hello']})});
+
+  await component.submitAll();
+
+  t.ok(submitted, 'one update is sent');
+  t.deepEqual(submitted.records[0], {type: 'NS', ns: 'new.example.'}, 'the edited row is replaced in place');
+  t.deepEqual(submitted.records[1], {type: 'TXT', txt: ['hello']}, 'the new row is appended');
+  t.equal(component.state.isConfirmingSubmit, false, 'the dialog closes');
+  t.end();
+});
+
+test('a row that will not validate stops the whole submit', async t => {
+  let sent = 0;
+  const {component} = makeRecords();
+  component.sendUpdate = async () => { sent += 1; };
+  component.registerPending('example-0', {
+    kind: 'edit',
+    index: 0,
+    commit: async () => { throw new Error('bad address'); },
+  });
+
+  await component.submitAll();
+
+  t.equal(sent, 0, 'nothing is sent while one row is invalid');
+  t.equal(component.state.errorMessage, 'bad address', 'and the rejected value is named');
+  t.equal(component.state.isConfirmingSubmit, false, 'the dialog still closes');
+  t.end();
+});
+
+test('submitting only saved rows does not buy an unchanged update', t => {
+  let sent = 0;
+  const {component} = makeRecords();
+  component.sendUpdate = async () => { sent += 1; };
+  component.registerPending('example-0', {kind: 'edit', index: 0, commit: async () => null});
+
+  t.equal(component.hasChanged(), false, 'nothing is staged');
+  component.submitSavedOnly();
+  t.equal(sent, 0, 'so no transaction is bought');
+  t.equal(component.state.isConfirmingSubmit, false);
+  t.end();
+});
+
+test('submitting everything does not send when the result matches the chain', async t => {
+  let sent = 0;
+  const {component} = makeRecords({resource: {records: [{type: 'NS', ns: 'same.example.'}]}});
+  component.sendUpdate = async () => { sent += 1; };
+  component.registerPending('example-0', {
+    kind: 'edit',
+    index: 0,
+    commit: async () => ({type: 'NS', ns: 'same.example.'}),
+  });
+
+  await component.submitAll();
+
+  t.equal(sent, 0, 'an edit that changes nothing costs nothing');
+  t.equal(component.state.isDirty, false, 'and leaves no draft behind');
+  t.end();
+});

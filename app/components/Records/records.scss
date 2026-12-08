@@ -413,6 +413,71 @@ body.bob-theme-dark {
   }
 }
 
+
+// The submit confirmation. Three choices, ordered from "leave it alone" to "do the most",
+// with the reversible one first and the one that touches the chain last.
+.records-table__unsaved-message {
+  margin: 0 0 1rem;
+  font-size: var(--fns-text-md, 14px);
+  line-height: 1.5;
+  color: var(--fns-text-secondary, #4a4a52);
+}
+
+.records-table__unsaved-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  justify-content: flex-end;
+
+  button {
+    font: inherit;
+    font-size: var(--fns-text-sm, 13px);
+    padding: 0.5rem 0.9rem;
+    border-radius: var(--fns-radius-pill, 999px);
+    border: 1px solid var(--fns-border-strong, #c2c2c2);
+    background-color: transparent;
+    color: var(--fns-text, #16161a);
+    cursor: pointer;
+    white-space: nowrap;
+    transition:
+      background-color var(--fns-motion-fast, 140ms) var(--fns-motion-ease-out, ease-out),
+      border-color var(--fns-motion-fast, 140ms) var(--fns-motion-ease-out, ease-out);
+
+    &:hover {
+      background-color: rgb(var(--fns-text-rgb, 22 22 26) / 0.06);
+    }
+
+    &:focus-visible {
+      outline: none;
+      box-shadow: var(--fns-focus-ring, 0 0 0 3px rgb(92 255 208 / 0.35));
+    }
+  }
+
+  &__cancel {
+    border-color: transparent;
+    color: var(--fns-text-secondary, #4a4a52);
+  }
+
+  &__all {
+    border-color: var(--fns-brand, #00a97e);
+    color: var(--fns-accent-contrast, #04211a);
+    background-color: var(--fns-brand, #00a97e);
+
+    &:hover {
+      background-color: var(--fns-brand, #00a97e);
+      filter: brightness(1.06);
+    }
+  }
+
+  @media (max-width: 460px) {
+    justify-content: stretch;
+
+    button {
+      flex: 1 1 100%;
+    }
+  }
+}
+
 .record {
   &__type {
     user-select: none;

@@ -23,6 +23,7 @@ import {I18nContext} from "../../utils/i18n";
 import fs from 'fs';
 import ListingForm from '../../addons/shakex/ListingForm';
 import Collapsible from '../Collapsible';
+import MiniModal from '../Modal/MiniModal';
 import {LISTING_STATUS} from '../../constants/exchange';
 import {buildSaleReview} from '../../addons/shakex/records';
 import nodeClient from '../../utils/nodeClient';
@@ -129,7 +130,12 @@ export class Records extends Component {
       importReview: null,
       isImporting: false,
       saleProvider: null,
+      // Rows that are being edited, or a create form with text in it, are changes the
+      // submit button has to know about even though they are not staged yet.
+      pendingCount: 0,
+      isConfirmingSubmit: false,
     };
+    this.pendingCommits = new Map();
   }
 
   static getDerivedStateFromProps(props, state) {
@@ -144,6 +150,8 @@ export class Records extends Component {
         isUpdating: false,
         isImporting: false,
         saleProvider: null,
+        pendingCount: 0,
+        isConfirmingSubmit: false,
         isRefreshingRecords: false,
         errorMessage: '',
         resourceName: props.name,
@@ -202,10 +210,106 @@ export class Records extends Component {
     return !deepEqual(oldResource || DEFAULT_RESOURCE, updatedResource || DEFAULT_RESOURCE);
   };
 
-  sendUpdate = async () => {
+  // Rows register how to finish their own edit. Nothing here reads child state - it holds a
+  // callable and nothing else - and a row that stops editing removes itself.
+  registerPending = (id, entry) => {
+    if (!id) {
+      return;
+    }
+
+    if (entry) {
+      this.pendingCommits.set(id, entry);
+    } else {
+      this.pendingCommits.delete(id);
+    }
+
+    if (this.state.pendingCount !== this.pendingCommits.size) {
+      this.setState({pendingCount: this.pendingCommits.size});
+    }
+  };
+
+  // The submit button used to be disabled until something was staged, so a half-typed row
+  // left you with a dead button and no explanation. It is pressable whenever there is either
+  // a staged change or something in progress, and the in-progress case asks first.
+  onSubmitClick = () => {
+    if (this.state.isUpdating || this.state.isImporting) {
+      return;
+    }
+
+    if (this.pendingCommits.size) {
+      return this.setState({isConfirmingSubmit: true});
+    }
+
+    return this.sendUpdate();
+  };
+
+  cancelSubmit = () => this.setState({isConfirmingSubmit: false});
+
+  // "Saved" means staged. With nothing staged this would buy a transaction that writes the
+  // resource back unchanged, so it only closes the dialog.
+  submitSavedOnly = () => {
+    this.setState({isConfirmingSubmit: false});
+
+    if (!this.hasChanged()) {
+      return;
+    }
+
+    return this.sendUpdate();
+  };
+
+  // Applies every in-progress row, then sends one transaction. A row that fails validation
+  // stops the whole thing: sending the rest would leave the user with a partially applied
+  // update and no hint about which value was rejected.
+  submitAll = async () => {
+    const merged = JSON.parse(JSON.stringify(this.state.updatedResource));
+    const additions = [];
+    const failures = [];
+
+    for (const entry of Array.from(this.pendingCommits.values())) {
+      let record;
+      try {
+        record = await entry.commit();
+      } catch (e) {
+        failures.push(e.message);
+        continue;
+      }
+
+      if (entry.kind === 'edit') {
+        merged.records[entry.index] = record;
+      } else {
+        additions.push(record);
+      }
+    }
+
+    if (failures.length) {
+      this.setState({isConfirmingSubmit: false, errorMessage: failures[0]});
+      return;
+    }
+
+    merged.records.push(...additions);
+
+    // If the rows brought the resource back to what is already on chain, there is nothing to
+    // send. Paying for a no-op update would be worse than the two-step this replaces.
+    if (deepEqual(this.props.resource || DEFAULT_RESOURCE, merged || DEFAULT_RESOURCE)) {
+      this.setState({
+        updatedResource: merged,
+        isDirty: false,
+        isConfirmingSubmit: false,
+      });
+      return;
+    }
+
+    this.setState({updatedResource: merged, isDirty: true, isConfirmingSubmit: false});
+    await this.sendUpdate(merged);
+  };
+
+  sendUpdate = async (resourceOverride) => {
     if (!this.mounted || this.state.isUpdating) return;
     const operation = this.beginOperation('submit');
-    const {updatedResource, importReview: review} = this.state;
+    const {importReview: review} = this.state;
+    // "Submit everything" has already merged the in-progress edits into a resource of its
+    // own, so it hands that over instead of waiting for its own setState to land.
+    const updatedResource = resourceOverride || this.state.updatedResource;
     const assertContext = () => this.assertOperation(operation);
     const assertSaleAvailable = () => {
       assertContext();
@@ -380,6 +484,9 @@ export class Records extends Component {
             record={record}
             onEdit={this.makeOnEdit(i)}
             onRemove={() => this.onRemove(i)}
+            pendingId={`${this.props.name}-${i}`}
+            index={i}
+            registerPending={this.registerPending}
             disabled={!this.props.domain || !this.props.domain.isOwner || this.state.isImporting || this.state.importReview?.kind === 'shakex'}
           />
         );
@@ -405,6 +512,8 @@ export class Records extends Component {
       <CreateRecord
         name={this.props.name}
         onCreate={this.onCreate}
+        pendingId={`${this.props.name}-create`}
+        registerPending={this.registerPending}
         disabled={!this.props.domain || !this.props.domain.isOwner || this.state.isImporting || this.state.importReview?.kind === 'shakex'}
       />
     );
@@ -425,8 +534,8 @@ export class Records extends Component {
         </button>
         <button
           className="records-table__action-row__submit-btn"
-          disabled={!this.hasChanged() || this.state.isUpdating || this.state.isImporting}
-          onClick={this.sendUpdate}
+          disabled={(!this.hasChanged() && !this.state.pendingCount) || this.state.isUpdating || this.state.isImporting}
+          onClick={this.onSubmitClick}
         >
           {this.tr('recordsSubmit')}
         </button>
@@ -443,6 +552,49 @@ export class Records extends Component {
           {this.tr('recordsDiscard')}
         </button>
       </TableRow>
+    );
+  }
+
+  renderSubmitConfirmation() {
+    if (!this.state.isConfirmingSubmit) {
+      return null;
+    }
+
+    const count = this.state.pendingCount;
+    return (
+      <MiniModal
+        title={this.tr('recordsUnsavedTitle')}
+        onClose={this.cancelSubmit}
+        closeRoute={null}
+      >
+        <p className="records-table__unsaved-message">
+          {this.tr('recordsUnsavedBody', count)}
+        </p>
+        <div className="records-table__unsaved-actions">
+          <button
+            type="button"
+            className="records-table__unsaved-actions__cancel"
+            onClick={this.cancelSubmit}
+          >
+            {this.tr('cancel')}
+          </button>
+          <button
+            type="button"
+            className="records-table__unsaved-actions__saved"
+            disabled={!this.hasChanged()}
+            onClick={this.submitSavedOnly}
+          >
+            {this.tr('recordsSubmitSavedOnly')}
+          </button>
+          <button
+            type="button"
+            className="records-table__unsaved-actions__all"
+            onClick={this.submitAll}
+          >
+            {this.tr('recordsSubmitAll', count)}
+          </button>
+        </div>
+      </MiniModal>
     );
   }
 
@@ -616,6 +768,7 @@ export class Records extends Component {
           {pendingData ? this.renderPendingUpdateOverlay() : null}
           {transferring || domain.pendingOperation === 'TRANSFER' ? this.renderTransferringOverlay() : null}
         </Table>
+        {this.renderSubmitConfirmation()}
       </div>
     );
     if (!this.props.sellingOptions) return records;
