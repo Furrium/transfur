@@ -29,9 +29,13 @@
     margin-bottom: 1rem;
   }
 
+  // A fixed pale blue read as a light-theme highlight only. The tint now follows the
+  // brand so it works on both canvases.
   &__alert {
-    background: #d4e0f5;
-    border-radius: 3px;
+    background: rgb(var(--fns-brand-rgb, 0 169 126) / 0.1);
+    border: 1px solid rgb(var(--fns-brand-rgb, 0 169 126) / 0.24);
+    color: var(--fns-text, #16161a);
+    border-radius: var(--fns-radius-sm, 0.25rem);
     padding: 1rem;
     margin-bottom: 1.5rem;
     @extend %h4;
@@ -70,7 +74,7 @@
   }
 
   &__step-description {
-    color: $manatee-gray;
+    color: var(--fns-text-muted, #909095);
     font-size: 0.75rem;
     line-height: 1rem;
     margin-bottom: 1rem;
@@ -82,7 +86,7 @@
   }
 
   &__choose-key-path {
-    color: $manatee-gray;
+    color: var(--fns-text-muted, #909095);
     font-size: 0.75rem;
   }
 
@@ -95,7 +99,7 @@
 
   &__text-input textarea {
     @extend %box-input;
-    box-shadow: 0 0 0 1.25px $mischka-gray;
+    box-shadow: 0 0 0 1px var(--fns-border, #e2e2e2);
     width: 100%;
     box-sizing: border-box;
     border: 0;
@@ -123,13 +127,15 @@
   }
 
   &__cli-step {
-    background: $athens-gray;
+    background: rgb(var(--fns-text-rgb, 22 22 26) / 0.06);
+    border: 1px solid var(--fns-border, #e2e2e2);
+    border-radius: var(--fns-radius-sm, 0.25rem);
     padding: 0.5rem;
 
     code {
-      font-family: "Courier New", monospace;
+      font-family: 'Roboto Mono', monospace;
       font-size: 0.9rem;
-      color: $black;
+      color: var(--fns-text, #16161a);
     }
   }
 }
@@ -157,7 +163,7 @@
 
   &__body-text {
     @extend %h4;
-    color: $manatee-gray;
+    color: var(--fns-text-muted, #909095);
     margin-bottom: 1.375rem;
 
     &__link {
@@ -205,13 +211,13 @@
     flex: 1 1 auto;
     width: 100%;
     margin-top: 0.5rem;
-    border: 1px solid rgba(0, 0, 0, .1);
+    border: 1px solid var(--fns-border, #e2e2e2);
     border-radius: 4px;
 
     &__header {
       @extend %row-nowrap;
       align-items: center;
-      background-color: rgba(0, 0, 0, .05);
+      background-color: rgb(var(--fns-text-rgb, 22 22 26) / 0.05);
 
       & button {
         @extend %row-nowrap;
@@ -225,7 +231,7 @@
 
     &__content {
       @extend %row-nowrap;
-      border: 1px solid rgba(0, 0, 0, .1);
+      border: 1px solid var(--fns-border, #e2e2e2);
     }
 
     & textarea {
@@ -239,11 +245,12 @@
       border-radius: 0;
       font-size: .8125rem;
       line-height: 1.3125;
-      background: $white;
+      background: var(--fns-canvas, #fff);
+      color: var(--fns-text, #16161a);
       outline: none;
 
       &::placeholder {
-        color: #a2a2a2;
+        color: var(--fns-text-muted, #909095);
       }
     }
   }

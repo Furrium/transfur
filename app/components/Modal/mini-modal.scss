@@ -1,3 +1,9 @@
+// The standard dialog body: header, close, content.
+//
+// Sizes stay where they were so existing dialogs keep their proportions; what changes is
+// that the parts are on tokens, and the close is a real button rather than a div with a
+// glyph in a pseudo-element, so it is focusable and announces itself.
+
 .mini-modal {
   width: 420px;
   padding: 20px;
@@ -5,31 +11,60 @@
 
 .mini-modal__header {
   display: flex;
+  align-items: flex-start;
+  gap: 12px;
 }
 
 .mini-modal__title {
+  flex: 1 1 100%;
+  color: var(--fns-text, #16161a);
   font-weight: 600;
   line-height: 21px;
-  font-size: 18px;
-  flex: 1 1 100%;
+  font-size: var(--fns-text-lg, 18px);
 }
 
+// A 30px circle rather than a 16px glyph: the old target was smaller than the pointer and
+// the hover state did not exist, so nothing said it could be clicked. Colour and
+// background only - both transition, and neither is a filter or a transform.
 .mini-modal__close {
-  width: 16px;
-  height: 16px;
-  display: block;
-  text-align: center;
-  line-height: 16px;
-  font-weight: 700;
+  flex: 0 0 auto;
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  margin: -6px -6px 0 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--fns-radius-pill, 999px);
+  background: transparent;
+  color: var(--fns-text-muted, #909095);
+  font: inherit;
   cursor: pointer;
+  transition:
+    color var(--fns-motion-fast, 140ms) var(--fns-motion-ease-out, ease-out),
+    background-color var(--fns-motion-fast, 140ms) var(--fns-motion-ease-out, ease-out);
 
   &::after {
     content: '✕';
+    font-size: 0.9rem;
+    line-height: 1;
+  }
+
+  &:hover {
+    color: var(--fns-text, #16161a);
+    background-color: rgb(var(--fns-text-rgb, 22 22 26) / 0.08);
+  }
+
+  &:focus-visible {
+    outline: none;
+    color: var(--fns-text, #16161a);
+    box-shadow: var(--fns-focus-ring, 0 0 0 3px rgb(92 255 208 / 0.35));
   }
 }
 
 .mini-modal__content {
   padding-top: 27px;
+  color: var(--fns-text-secondary, #4a4a52);
 
   p:nth-of-type(1) {
     margin-top: 0;
@@ -51,5 +86,5 @@
 }
 
 .mini-modal--top {
-  z-index: 10000;
+  z-index: var(--fns-z-modal, 1000);
 }

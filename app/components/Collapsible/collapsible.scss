@@ -23,11 +23,11 @@
     &__pill {
       font-size: 0.7rem;
       padding: 0.25rem 0.75rem;
-      background-color: rgba($azure-blue, 0.15);
-      color: $azure-blue;
+      background-color: rgb(var(--fns-brand-rgb, 0 169 126) / 0.15);
+      color: var(--fns-brand, #00a97e);
       font-weight: 700;
       border-radius: 0.5rem;
-      transition: background-color 200ms ease-in-out;
+      transition: background-color var(--fns-motion-base, 220ms) var(--fns-motion-ease-out, ease-out);
       margin-left: 0.5rem;
     }
 
@@ -37,13 +37,20 @@
     opacity: 1;
     position: relative;
     height: auto;
-    transition: 0.5s ease-out;
+    // Named properties rather than the bare `0.5s ease-out`, which transitioned
+    // everything, and 500ms is long enough that the panel is still moving while the user
+    // has started reading it.
+    transition:
+      max-height var(--fns-motion-base, 220ms) var(--fns-motion-ease-out, ease-out),
+      opacity var(--fns-motion-base, 220ms) var(--fns-motion-ease-out, ease-out);
 
     &--hidden {
       opacity: 0;
       max-height: 0 !important;
       overflow: hidden;
-      transition: 0.5s ease-out;
+      transition:
+        max-height var(--fns-motion-base, 220ms) var(--fns-motion-ease-out, ease-out),
+        opacity var(--fns-motion-fast, 140ms) var(--fns-motion-ease-out, ease-out);
     }
 
     &--overflowY {

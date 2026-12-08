@@ -89,7 +89,7 @@ class IdleModal extends Component {
     }
 
     return (
-      <Modal className="idle-modal__wrapper" onClose={() => ({})}>
+      <Modal className="idle-modal__wrapper" onClose={() => {}} dismissible={false}>
         <div className="idle-modal">
           <div className="idle-modal__title">
             {t('idleModalTitle')}

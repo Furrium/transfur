@@ -134,8 +134,6 @@ body.bob-theme-dark {
   .dropdown__option,
   .dropdown__options,
   .setting-menu,
-  .modal__wrapper,
-  .sidemodal__wrapper,
   .app__login,
   .app__component-wrapper {
     background-color: var(--fns-surface);
@@ -855,9 +853,6 @@ body.bob-theme-dark {
     color: var(--fns-brand);
   }
 
-  .modal__wrapper,
-  .sidemodal__wrapper,
-  .mini-modal,
   .idle-modal {
     color: #e6edf3;
   }

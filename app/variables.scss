@@ -293,9 +293,13 @@ $school-bus-yellow: #ffe000;
   left: 0;
   right: 0;
   bottom: 0;
-  background-color: $grey;
-  -webkit-transition: 0.4s;
-  transition: 0.4s;
+  background-color: var(--fns-border-strong, #c2c2c2);
+  // Named properties instead of the bare `0.4s`, which transitions everything: a switch
+  // moves only its track colour and its knob, and 400ms made the thumb arrive noticeably
+  // after the click. Both properties below are interpolated without layout.
+  transition:
+    background-color var(--fns-motion-fast, 140ms) var(--fns-motion-ease-out, ease-out),
+    box-shadow var(--fns-motion-fast, 140ms) var(--fns-motion-ease-out, ease-out);
 }
 
 .slider:before {
@@ -305,24 +309,26 @@ $school-bus-yellow: #ffe000;
   width: 16.67px;
   left: 7.2px;
   bottom: 4.55px;
-  background-color: $dark-grey;
-  -webkit-transition: 0.4s;
-  transition: 0.4s;
+  background-color: var(--fns-surface, #fff);
+  box-shadow: var(--fns-shadow-sm, 0 1px 2px rgb(16 24 40 / 0.06));
+  transition:
+    transform var(--fns-motion-base, 220ms) var(--fns-motion-ease-out, ease-out),
+    background-color var(--fns-motion-fast, 140ms) var(--fns-motion-ease-out, ease-out);
 }
 
 input:checked + .slider {
-  background-color: $azure-blue;
+  background-color: var(--fns-brand, #00a97e);
 }
 
 input:focus + .slider {
-  box-shadow: 0 0 1px $azure-blue;
+  box-shadow: var(--fns-focus-ring, 0 0 0 3px rgb(92 255 208 / 0.35));
 }
 
 input:checked + .slider:before {
   -webkit-transform: translateX(20px);
   -ms-transform: translateX(20px);
   transform: translateX(20px);
-  background-color: $white;
+  background-color: var(--fns-accent-contrast, #fff);
 }
 
 /* Rounded sliders */

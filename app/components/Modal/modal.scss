@@ -1,45 +1,163 @@
 @import "../../variables";
 
-.modal {
-  &__overlay {
-    position: fixed;
-    width: 100vw;
-    height: 100vh;
-    top: 0;
-    left: 0;
-    background-color: rgba($black, .7);
-    z-index: 100;
-    overflow: auto;
-  }
+// The modal shell, shared by every dialog in the app.
+//
+// Two things were wrong with it and both were in this file. The wrapper centred itself
+// with `margin: 3rem auto`, which is horizontal centring only, so every dialog sat against
+// the top of the window instead of in the middle of it. And nothing here had a transition,
+// so a dialog appeared and disappeared as a single frame.
+//
+// The colours were light-theme literals as well, which is why global.scss carried a
+// dark-theme patch that re-coloured these two wrappers by name. With the surfaces on
+// tokens that patch is redundant.
 
-  &__wrapper {
-    margin: 3rem auto;
-    background-color: $white;
-    border-radius: .5rem;
-    box-shadow: 0 2px 8px 4px rgba($black, .2);
-    z-index: 200;
+// Centring is `margin: auto` on the child rather than `align-items: center` on the
+// parent. Both centre, but auto margins collapse to zero once the child is taller than
+// the scrim, so a long dialog still starts at the top and scrolls, instead of having its
+// first rows cut off above the viewport where they cannot be reached.
+.modal__overlay {
+  position: fixed;
+  inset: 0;
+  z-index: var(--fns-z-overlay, 100);
+  display: flex;
+  padding: 1.5rem;
+  overflow-y: auto;
+  // The scrim is a token so the two themes agree; it was rgba($black, .7) here, which is
+  // an opaque grey over a near-black canvas.
+  background-color: var(--fns-overlay, rgb(13 17 23 / 0.45));
+  animation: fns-modal-scrim-in var(--fns-motion-base, 220ms) var(--fns-motion-ease-out, ease-out) both;
+
+  // The blur is decorative: where backdrop-filter is unsupported the scrim is still dark
+  // enough on its own, so nothing here depends on it.
+  @supports (backdrop-filter: blur(1px)) {
+    backdrop-filter: blur(6px) saturate(120%);
+  }
+  @supports (-webkit-backdrop-filter: blur(1px)) {
+    -webkit-backdrop-filter: blur(6px) saturate(120%);
   }
 }
 
-.sidemodal {
-  &__overlay {
-    position: fixed;
-    width: 100vw;
-    height: 100vh;
-    top: 0;
-    left: 0;
-    background-color: rgba($black, .1);
-    z-index: 100;
-    overflow: auto;
+.modal__wrapper {
+  // `position: relative` so a dialog can anchor its own close button; the shell used to
+  // rely on the caller for this.
+  position: relative;
+  margin: auto;
+  max-width: 100%;
+  background-color: var(--fns-surface, #fff);
+  color: var(--fns-text, #16161a);
+  border: 1px solid var(--fns-border, transparent);
+  border-radius: var(--fns-radius-lg, 0.75rem);
+  box-shadow: var(--fns-shadow-lg, 0 16px 40px rgb(16 24 40 / 0.16));
+  animation: fns-modal-rise-in var(--fns-motion-slow, 320ms) var(--fns-motion-ease-out, ease-out) both;
+}
+
+// Closing runs through the same shell: Modal sets data-closing, waits for the exit to
+// finish, then calls the caller's onClose, which is what unmounts it. Without that the
+// dialog would vanish in one frame no matter what the stylesheet said, because the
+// element is removed by the parent rather than by anything in here.
+.modal__overlay[data-closing='true'] {
+  animation: fns-modal-scrim-out var(--fns-motion-fast, 140ms) var(--fns-motion-ease-out, ease-out) both;
+
+  .modal__wrapper {
+    animation: fns-modal-rise-out var(--fns-motion-fast, 140ms) var(--fns-motion-ease-out, ease-out) both;
+  }
+}
+
+// Enter rises into place; the scale is small because a large surface moving from 0.95
+// reads as the whole screen shifting. The exit travels a shorter distance and ends at
+// 0.99 - a close should read as the dialog withdrawing, not as the open reversed.
+@keyframes fns-modal-scrim-in {
+  from {
+    opacity: 0;
   }
 
-  &__wrapper {
-    position: fixed;
-    bottom: 1rem;
-    left: 1rem;
-    background-color: $white;
-    border-radius: .5rem;
-    box-shadow: 0 2px 8px 4px rgba($black, .2);
-    z-index: 200;
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes fns-modal-scrim-out {
+  from {
+    opacity: 1;
+  }
+
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes fns-modal-rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.985);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes fns-modal-rise-out {
+  from {
+    opacity: 1;
+    transform: none;
+  }
+
+  to {
+    opacity: 0;
+    transform: translateY(4px) scale(0.99);
+  }
+}
+
+// Collapsing the duration rather than removing the animation keeps `both` filling, so the
+// final frame is still applied and nothing that relies on it ends up invisible.
+@media (prefers-reduced-motion: reduce) {
+  .modal__overlay,
+  .modal__overlay[data-closing='true'],
+  .modal__overlay[data-closing='true'] .modal__wrapper,
+  .modal__wrapper {
+    animation-duration: 1ms !important;
+    animation-delay: 0ms !important;
+  }
+}
+
+// The corner panel keeps its position - it is anchored to the bottom-left on purpose, not
+// mis-centred - but takes the same surfaces and the same enter and exit.
+.sidemodal__overlay {
+  position: fixed;
+  inset: 0;
+  z-index: var(--fns-z-overlay, 100);
+  background-color: rgb(var(--fns-text-rgb, 0 0 0) / 0.12);
+  animation: fns-modal-scrim-in var(--fns-motion-base, 220ms) var(--fns-motion-ease-out, ease-out) both;
+}
+
+.sidemodal__wrapper {
+  position: fixed;
+  bottom: 1rem;
+  left: 1rem;
+  background-color: var(--fns-surface, #fff);
+  color: var(--fns-text, #16161a);
+  border: 1px solid var(--fns-border, transparent);
+  border-radius: var(--fns-radius-lg, 0.75rem);
+  box-shadow: var(--fns-shadow-lg, 0 16px 40px rgb(16 24 40 / 0.16));
+  animation: fns-modal-rise-in var(--fns-motion-slow, 320ms) var(--fns-motion-ease-out, ease-out) both;
+}
+
+.sidemodal__overlay[data-closing='true'] {
+  animation: fns-modal-scrim-out var(--fns-motion-fast, 140ms) var(--fns-motion-ease-out, ease-out) both;
+}
+
+.sidemodal__overlay[data-closing='true'] .sidemodal__wrapper {
+  animation: fns-modal-rise-out var(--fns-motion-fast, 140ms) var(--fns-motion-ease-out, ease-out) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sidemodal__overlay,
+  .sidemodal__overlay[data-closing='true'],
+  .sidemodal__overlay[data-closing='true'] .sidemodal__wrapper,
+  .sidemodal__wrapper {
+    animation-duration: 1ms !important;
+    animation-delay: 0ms !important;
   }
 }

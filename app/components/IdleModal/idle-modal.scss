@@ -7,20 +7,26 @@
   }
 
   &__title {
+    color: var(--fns-text, #16161a);
     font-weight: 500;
     font-size: 1.2rem;
     text-align: center;
   }
 
+  // Was rgba($black, .1) on $manatee-gray: a grey wash that only read as a panel on a
+  // light canvas, with text at 6.2:1 against it. The tint is now derived from the text
+  // colour, so it inverts with the theme instead of staying a dark smear.
   &__time {
     padding: 1.5rem 2rem;
     margin: 1rem 0;
-    background-color: rgba($black, .1);
-    color: $manatee-gray;
+    background-color: rgb(var(--fns-text-rgb, 22 22 26) / 0.08);
+    color: var(--fns-text, #16161a);
+    font-family: 'Roboto Mono', monospace;
+    font-variant-numeric: tabular-nums;
     font-weight: 500;
     font-size: 2rem;
     text-align: center;
-    border-radius: 1rem;
+    border-radius: var(--fns-radius-md, 0.5rem);
   }
 
   &__actions {
@@ -39,6 +45,5 @@
       flex: 1 0 auto;
       margin-left: .25rem;
     }
-
   }
 }

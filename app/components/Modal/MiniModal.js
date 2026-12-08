@@ -18,6 +18,17 @@ export class MiniModal extends Component {
     top: PropTypes.bool
   };
 
+  // Asks the shell to close so the exit animation plays first; falling back to the direct
+  // call keeps this working if it is ever rendered outside a Modal.
+  requestClose = () => {
+    if (this.modal && this.modal.requestClose) {
+      this.modal.requestClose();
+      return;
+    }
+
+    this.onClose();
+  };
+
   onClose = () => {
     if (this.props.onClose)
       return this.props.onClose();
@@ -35,12 +46,17 @@ export class MiniModal extends Component {
     });
 
     return (
-      <Modal className={names} onClose={this.onClose}>
+      <Modal ref={modal => { this.modal = modal; }} className={names} onClose={this.onClose}>
         <div className="mini-modal__header">
           <div className="mini-modal__title">
             {this.props.title}
           </div>
-          <div className="mini-modal__close" onClick={this.onClose} />
+          <button
+            type="button"
+            className="mini-modal__close"
+            aria-label="Close"
+            onClick={this.requestClose}
+          />
         </div>
         <div className="mini-modal__content">
           {this.props.children}

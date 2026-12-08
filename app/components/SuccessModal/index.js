@@ -1,12 +1,14 @@
 import React, { Component } from 'react';
-import ReactDOM from 'react-dom';
 import PropTypes from 'prop-types';
+import Modal from '../Modal';
 import Blocktime from '../Blocktime';
 import './SuccessModal.scss';
 import {I18nContext} from "../../utils/i18n";
 
-const modalRoot = document.querySelector('#modal-root');
-
+// This used to carry its own overlay and portal, positioned with `margin: 8rem auto`. That
+// put the confirmation further from the middle than any other dialog and gave it neither
+// the centring nor the entrance the shared shell now has. It goes through Modal instead,
+// and only its success surface is its own.
 class SuccessModal extends Component {
   static propTypes = {
     onClose: PropTypes.func.isRequired,
@@ -29,26 +31,28 @@ class SuccessModal extends Component {
     const {t} = this.context;
     const { className, onClose, bidAmount, maskAmount, revealStartBlock } = this.props;
 
-    return ReactDOM.createPortal(
-      <div className="success_modal__overlay" onClick={onClose}>
-        <div className={`success_modal__wrapper ${className}`} onClick={e => e.stopPropagation()}>
-        <div className='success_modal__close_icon' onClick={onClose} />
-          <div className='success_modal__headline'>
-            <div className='success_modal__success_icon' />
-            <div className='success_modal__headline__title'>{t('bidPlaced')}</div>
-            <div className='success_modal__description'>{t('yourBid')}</div>
-            <div className='success_modal__value'>{`${bidAmount} HNS`}</div>
-            <div className='success_modal__description'>{t('lockup')}</div>
-            <div className='success_modal__value'>{maskAmount? `${maskAmount} HNS` : ' - '}</div>
-            <div className='success_modal__reveal_wrapper'>
-              <div className='success_modal__description'>{t('revealStart')}:</div>
-              <div className='success_modal__value'><Blocktime height={revealStartBlock} fromNow /></div>
-              <div className='success_modal__value--date'>{t('block')} #{revealStartBlock}</div>
-            </div>
+    return (
+      <Modal className={`success_modal ${className}`} onClose={onClose}>
+        <button
+          type="button"
+          className="success_modal__close_icon"
+          aria-label="Close"
+          onClick={onClose}
+        />
+        <div className="success_modal__headline">
+          <div className="success_modal__success_icon" />
+          <div className="success_modal__headline__title">{t('bidPlaced')}</div>
+          <div className="success_modal__description">{t('yourBid')}</div>
+          <div className="success_modal__value">{`${bidAmount} HNS`}</div>
+          <div className="success_modal__description">{t('lockup')}</div>
+          <div className="success_modal__value">{maskAmount ? `${maskAmount} HNS` : ' - '}</div>
+          <div className="success_modal__reveal_wrapper">
+            <div className="success_modal__description">{t('revealStart')}:</div>
+            <div className="success_modal__value"><Blocktime height={revealStartBlock} fromNow /></div>
+            <div className="success_modal__value--date">{t('block')} #{revealStartBlock}</div>
           </div>
         </div>
-      </div>,
-      modalRoot,
+      </Modal>
     );
   }
 }
