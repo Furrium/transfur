@@ -31,7 +31,6 @@ import * as node from '../../ducks/node';
 import SplashScreen from "../../components/SplashScreen";
 import IdleModal from '../../components/IdleModal';
 import {LedgerModal} from "../../components/LedgerModal";
-import {MultisigModal} from "../../components/MultisigModal";
 import Notification from "../../components/Notification";
 import {clientStub as cClientStub} from "../../background/connections/client";
 import {clientStub as sClientStub} from "../../background/setting/client";
@@ -44,7 +43,6 @@ import Addons from '../Addons';
 import ShakeX from '../../addons/shakex';
 import Messages from '../Messages';
 import {fetchLocale, fetchTheme, fetchShowUsdValue, initHip2, checkForUpdates} from "../../ducks/app";
-import Multisig from "../Multisig";
 import {I18nContext} from "../../utils/i18n";
 import {EXPLORERS} from "../../constants/explorers";
 import StorageErrorBanner from '../../components/StorageErrorBanner';
@@ -176,7 +174,6 @@ class App extends Component {
     return (
       <>
         <LedgerModal />
-        <MultisigModal />
         <Notification />
         <Switch>
           {require('electron').app?.isAcceptance === true && <Route
@@ -420,10 +417,7 @@ class App extends Component {
             isLocked={isLocked}
             wallets={wallets}
             path="/multisig"
-            render={this.routeRenderer(
-              t(walletInitialized ? 'headingMultisig' : 'headingMultisigSetup'),
-              Multisig, true
-            )}
+            render={() => <Redirect to="/account" />}
           />
           <Redirect to="/login" />
         </Switch>

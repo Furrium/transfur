@@ -80,15 +80,12 @@ export default class Account extends Component {
 
   static contextType = I18nContext;
 
-  constructor(props) {
-    super(props);
-
-    const {walletType, walletInitialized} = this.props;
-
-    if (walletType === 'multisig' && !walletInitialized) {
-      this.props.history.push('/multisig');
-    }
-  }
+  // There is no multisig setup to send anyone to. This used to push /multisig when the
+  // wallet on disk claimed that type without being set up, which was the only route into
+  // the setup page; the page is gone and the path now redirects here, so keeping the push
+  // would bounce between the two forever. A wallet of that type can only be left over from
+  // an earlier install, and the multisig-specific actions report themselves as unsupported
+  // rather than silently doing nothing.
 
   componentDidMount() {
     analytics.screenView("Account");

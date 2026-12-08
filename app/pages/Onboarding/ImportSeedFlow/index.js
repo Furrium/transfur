@@ -15,7 +15,6 @@ import { clientStub as aClientStub } from '../../../background/analytics/client'
 import { clientStub as nClientStub } from '../../../background/node/client';
 import { showError } from '../../../ducks/notifications';
 import SetName from '../SetName';
-import SelectWalletType from '../SelectWalletType';
 import SelectNodeMode from '../SelectNodeMode';
 import SelectRescanStrategy from '../SelectRescanStrategy';
 
@@ -24,9 +23,14 @@ const nodeClient = nClientStub(() => require('electron').ipcRenderer);
 
 // Step numbers are contiguous from zero: the flow opens on the warning screen,
 // so there is no terms step to skip.
+//
+// There is one deliberate gap. The wizard used to take a wallet-type step at 2, which
+// existed only to choose a multisig threshold; this build creates single-signature wallets
+// only, so the step is gone. Its number stays unused rather than being reclaimed, because
+// renumbering would shift every screen after it in the progress bar - and the step it
+// replaced asked a question that cannot be answered here anyway.
 const WARNING_STEP = 0;
 const SET_NAME = 1;
-const SELECT_WALLET_TYPE = 2;
 const CREATE_PASSWORD = 3;
 const ENTRY_STEP = 4;
 const OPT_IN_ANALYTICS = 5;
@@ -35,7 +39,7 @@ const SELECT_RESCAN_STRATEGY = 7;
 
 const TOTAL_STEPS = 7;
 
-class ImportSeedFlow extends Component {
+export class ImportSeedFlow extends Component {
   static propTypes = {
     history: PropTypes.shape({
       push: PropTypes.func,
@@ -88,24 +92,11 @@ class ImportSeedFlow extends Component {
             totalSteps={TOTAL_STEPS}
             onBack={() => this.goTo(WARNING_STEP)}
             onNext={(name) => {
-              this.setState({currentStep: SELECT_WALLET_TYPE, name});
+              // A restored wallet is single-signature, so the threshold is fixed here
+              // instead of being asked for on a step of its own.
+              this.setState({currentStep: CREATE_PASSWORD, name, m: 1, n: 1});
             }}
             onCancel={() => history.push('/funding-options')}
-          />
-        );
-      case SELECT_WALLET_TYPE:
-        return (
-          <SelectWalletType
-            currentStep={currentStep}
-            totalSteps={TOTAL_STEPS}
-            onBack={() => this.goTo(SET_NAME)}
-            onNext={async (m, n) => {
-              this.setState({
-                currentStep: CREATE_PASSWORD,
-                m, n,
-              });
-            }}
-            onCancel={() => this.props.history.push('/funding-options')}
           />
         );
       case CREATE_PASSWORD:
@@ -113,7 +104,7 @@ class ImportSeedFlow extends Component {
           <CreatePassword
             currentStep={currentStep}
             totalSteps={TOTAL_STEPS}
-            onBack={() => this.goTo(SELECT_WALLET_TYPE)}
+            onBack={() => this.goTo(SET_NAME)}
             onNext={passphrase => {
               this.setState({
                 currentStep: ENTRY_STEP,
