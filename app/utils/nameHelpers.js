@@ -124,18 +124,30 @@ export const decodePunycode = name => {
   return name;
 }
 
+// How a name is written for people. It used to end in a slash (`example/`), which is the
+// convention for the root of a name in protocol documentation and reads like a directory
+// separator to anyone else; `.example` is how a domain is normally written and says the same
+// thing without being decoded first.
+//
+// The registrable form stays the identity: this only ever adds a dot to what is displayed,
+// and nothing feeds the result back into a lookup.
+//
+// A name that already contains a dot is a subdomain, and is left alone - prefixing it would
+// read as a top-level name called `sub.example`.
 export const formatName = name => {
   if (!name)
     return name;
 
+  const formatted = name.includes('.') ? name : `.${name}`;
+
   try {
     const unicode = displayName(name);
     if (unicode !== name) {
-      return `${name}/ (${unicode})`;
+      return `${formatted} (${unicode})`;
     }
   } catch(e) {}
 
-  return `${name}/`;
+  return formatted;
 }
 
 export const ensureDot = (string) => {
