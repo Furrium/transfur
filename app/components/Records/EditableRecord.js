@@ -1,18 +1,23 @@
 import React, { Component } from 'react';
 import PropTypes from 'prop-types';
 import deepEqual from 'deep-equal';
-import { DROPDOWN_TYPES } from '../../ducks/names';
 import { deserializeRecord, serializeRecord, validate } from '../../utils/recordHelpers';
+import { DROPDOWN_TYPES } from '../../ducks/names';
 import { I18nContext } from '../../utils/i18n';
+import RecordFieldInputs from './RecordFieldInputs';
+import { valueFromFields, valuesFromRecord } from './recordFields';
 import { recordTypeModifier } from './recordType';
 
 // One record. The row is a real table row in both states, so the columns line up whether it
-// is being read or edited; the earlier version swapped in a different structure while
-// editing and the fields drifted away from the headers.
+// is being read or edited.
 //
 // The type is a native select rather than the app's dropdown: this table scrolls, and an
 // absolutely positioned menu inside a scroll container is clipped by it. A native select
 // opens above the page and cannot be trapped.
+//
+// Editing shows one input per part of the record - a DS record is four numbers and a digest,
+// not one string with three spaces in it - and the parts are joined back into the same string
+// the add form produces before they are parsed.
 class EditableRecord extends Component {
   static contextType = I18nContext;
 
@@ -36,7 +41,7 @@ class EditableRecord extends Component {
     const currentTypeIndex = DROPDOWN_TYPES.findIndex(d => d.label === type);
     this.state = {
       isEditing: false,
-      value: serializeRecord(props.record),
+      values: valuesFromRecord(props.record),
       errorMessage: '',
       currentTypeIndex: Math.max(currentTypeIndex, 0),
     };
@@ -59,7 +64,7 @@ class EditableRecord extends Component {
     if (!deepEqual(this.props.record, prevProps.record)) {
       this.setState({
         isEditing: false,
-        value: serializeRecord(this.props.record),
+        values: valuesFromRecord(this.props.record),
         errorMessage: '',
         currentTypeIndex: Math.max(currentTypeIndex, 0),
       });
@@ -79,7 +84,8 @@ class EditableRecord extends Component {
 
     let record;
     try {
-      record = deserializeRecord({type, value: this.state.value}, this.context.t);
+      const value = valueFromFields(type, this.state.values, this.context.t);
+      record = deserializeRecord({type, value}, this.context.t);
     } catch (e) {
       this.setState({errorMessage: e.message});
       throw e;
@@ -112,7 +118,7 @@ class EditableRecord extends Component {
     const currentTypeIndex = DROPDOWN_TYPES.findIndex(d => d.label === type);
     this.setState({
       isEditing: false,
-      value: serializeRecord(this.props.record),
+      values: valuesFromRecord(this.props.record),
       errorMessage: '',
       currentTypeIndex: Math.max(currentTypeIndex, 0),
     });
@@ -135,6 +141,19 @@ class EditableRecord extends Component {
     }));
   };
 
+  onFieldChange = (key, value) => this.setState(state => ({
+    values: {...state.values, [key]: value},
+    errorMessage: '',
+  }));
+
+  onTypeChange = index => this.setState({
+    currentTypeIndex: Number(index),
+    // The parts of one type do not apply to another, so switching starts the row over rather
+    // than carrying a nameserver into a TXT record.
+    values: {},
+    errorMessage: '',
+  });
+
   render() {
     return this.state.isEditing
       ? this.renderEditableRow()
@@ -147,7 +166,7 @@ class EditableRecord extends Component {
         className="records__select"
         value={this.state.currentTypeIndex}
         disabled={this.props.disabled}
-        onChange={e => this.setState({currentTypeIndex: Number(e.target.value), errorMessage: ''})}
+        onChange={e => this.onTypeChange(e.target.value)}
       >
         {DROPDOWN_TYPES.map((item, i) => (
           <option key={item.label} value={i}>{item.label}</option>
@@ -157,25 +176,22 @@ class EditableRecord extends Component {
   }
 
   renderEditableRow() {
-    const {className = ''} = this.props;
     const {t} = this.context;
+    const {label: type} = DROPDOWN_TYPES[this.state.currentTypeIndex];
 
     return (
-      <tr className={`records__row records__row--editing ${className}`}>
+      <tr className="records__row records__row--editing">
         <td className="records__cell records__cell--type">
           {this.renderTypeSelect()}
         </td>
         <td className="records__cell records__cell--value">
-          <input
-            type="text"
-            className="records__input"
-            value={this.state.value}
+          <RecordFieldInputs
+            type={type}
+            values={this.state.values}
+            onChange={this.onFieldChange}
             disabled={this.props.disabled}
-            onChange={e => this.setState({value: e.target.value, errorMessage: ''})}
-            onKeyDown={e => {
-              if (e.key === 'Enter') this.editRecord();
-              if (e.key === 'Escape') this.cancel();
-            }}
+            compact
+            t={t}
           />
           {this.state.errorMessage
             ? <div className="records__error">{this.state.errorMessage}</div>
@@ -208,6 +224,7 @@ class EditableRecord extends Component {
     const {className = ''} = this.props;
     const {t} = this.context;
     const {type} = this.props.record || {};
+    const value = serializeRecord(this.props.record);
     // The parent marks a row it has changed - staged but not yet submitted - so the draft is
     // visible in the list rather than only in the button state.
     const isEdited = className.indexOf('edited-record') !== -1;
@@ -220,9 +237,7 @@ class EditableRecord extends Component {
           </span>
         </td>
         <td className="records__cell records__cell--value">
-          <span className="record__value records__value" title={this.state.value}>
-            {this.state.value}
-          </span>
+          <span className="record__value records__value" title={value}>{value}</span>
         </td>
         <td className="records__cell records__cell--actions">
           <div className="records__actions">

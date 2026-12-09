@@ -3,13 +3,15 @@ import PropTypes from 'prop-types';
 import { deserializeRecord, validate } from '../../utils/recordHelpers';
 import { DROPDOWN_TYPES } from '../../ducks/names';
 import { I18nContext } from '../../utils/i18n';
+import RecordFieldInputs from './RecordFieldInputs';
+import { hasAnyValue, valueFromFields } from './recordFields';
 
 // Adding a record used to be a special row inside the table that appeared when you pressed a
 // button, and it competed with the rows above it for the same columns. It is a form under
 // the table now, which is what it is: a separate action with its own fields, not a record.
 //
-// The type is a native select, so the field is a real form control that the browser draws
-// above everything and that keyboard users can drive without a custom widget.
+// The fields are the parts of the record rather than one string, so a DS record is typed as
+// four numbers and a digest and a glue record as a nameserver plus an address.
 class CreateRecord extends Component {
   static contextType = I18nContext;
 
@@ -24,7 +26,7 @@ class CreateRecord extends Component {
 
   state = {
     currentTypeIndex: 0,
-    value: '',
+    values: {},
     errorMessage: '',
   };
 
@@ -41,7 +43,7 @@ class CreateRecord extends Component {
   componentDidUpdate(prevProps, prevState) {
     // Only the presence of text matters, not every keystroke: the parent needs to know
     // whether there is something unsaved, not what it says.
-    if (Boolean(this.state.value.trim()) !== Boolean(prevState.value.trim())) {
+    if (hasAnyValue(this.state.values) !== hasAnyValue(prevState.values)) {
       this.syncPending();
     }
   }
@@ -53,7 +55,7 @@ class CreateRecord extends Component {
       return;
     }
 
-    registerPending(pendingId, this.state.value.trim()
+    registerPending(pendingId, hasAnyValue(this.state.values)
       ? {kind: 'create', index: null, commit: this.commit}
       : null);
   };
@@ -61,11 +63,12 @@ class CreateRecord extends Component {
   // Validates the form and returns the record, clearing the form. Shared by the add button
   // and by "submit everything" so both agree on what is valid.
   commit = () => {
-    const {value, currentTypeIndex} = this.state;
+    const {values, currentTypeIndex} = this.state;
     const {label: type} = DROPDOWN_TYPES[currentTypeIndex];
 
     let record;
     try {
+      const value = valueFromFields(type, values, this.context.t);
       record = deserializeRecord({ type, value }, this.context.t);
     } catch (e) {
       this.setState({ errorMessage: e.message });
@@ -78,12 +81,12 @@ class CreateRecord extends Component {
       throw new Error(errorMessage);
     }
 
-    this.setState({currentTypeIndex: 0, value: '', errorMessage: ''});
+    this.setState({currentTypeIndex: 0, values: {}, errorMessage: ''});
     return record;
   };
 
   createRecord = () => {
-    if (this.props.disabled || !this.state.value.trim()) {
+    if (this.props.disabled || !hasAnyValue(this.state.values)) {
       return;
     }
 
@@ -99,9 +102,22 @@ class CreateRecord extends Component {
     }));
   };
 
+  onFieldChange = (key, value) => this.setState(state => ({
+    values: {...state.values, [key]: value},
+    errorMessage: '',
+  }));
+
+  onTypeChange = index => this.setState({
+    currentTypeIndex: Number(index),
+    // The parts of one type do not apply to another, so switching starts the form over.
+    values: {},
+    errorMessage: '',
+  });
+
   render() {
     const {t} = this.context;
     const {disabled} = this.props;
+    const {label: type} = DROPDOWN_TYPES[this.state.currentTypeIndex];
 
     return (
       <form
@@ -120,32 +136,24 @@ class CreateRecord extends Component {
               className="records__select"
               value={this.state.currentTypeIndex}
               disabled={disabled}
-              onChange={e => this.setState({
-                currentTypeIndex: Number(e.target.value),
-                errorMessage: '',
-              })}
+              onChange={e => this.onTypeChange(e.target.value)}
             >
               {DROPDOWN_TYPES.map((item, i) => (
                 <option key={item.label} value={i}>{item.label}</option>
               ))}
             </select>
           </label>
-          <label className="records__field records__field--value">
-            <span className="records__label">{t('recordsValue')}</span>
-            <input
-              type="text"
-              className="records__input"
-              value={this.state.value}
-              disabled={disabled}
-              spellCheck={false}
-              autoComplete="off"
-              onChange={e => this.setState({ value: e.target.value, errorMessage: '' })}
-            />
-          </label>
+          <RecordFieldInputs
+            type={type}
+            values={this.state.values}
+            onChange={this.onFieldChange}
+            disabled={disabled}
+            t={t}
+          />
           <button
             type="submit"
             className="records__add-submit"
-            disabled={disabled || !this.state.value.trim()}
+            disabled={disabled || !hasAnyValue(this.state.values)}
           >
             {t('add')}
           </button>

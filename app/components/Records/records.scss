@@ -428,6 +428,38 @@ body.bob-theme-dark .records__type {
   min-width: 0;
 }
 
+// The parts of one record, side by side. A DS record is four numbers and a digest, so the
+// narrow fields sit together and the digest takes the remaining width rather than every part
+// stretching equally.
+.records__fields {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.6rem;
+  flex: 1 1 auto;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+
+.records__fields--compact {
+  gap: 0.4rem;
+
+  .records__label {
+    font-size: 0.6rem;
+  }
+}
+
+.records__field--narrow {
+  flex: 0 0 5rem;
+}
+
+.records__field--wide {
+  flex: 2 1 12rem;
+}
+
+.records__field--address {
+  flex: 1 1 9rem;
+}
+
 .records__field--type {
   flex: 0 0 6rem;
 }

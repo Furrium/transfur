@@ -50,6 +50,7 @@ window.bobElectron = {
 
 require('./app/pages/Auction/tests/RepairBid.spec');
 require('./app/pages/MyDomain/tests/Records.spec');
+require('./app/pages/MyDomain/tests/recordFields.spec');
 require('./app/background/wallet/tests/liquidityHtlc.spec');
 require('./app/background/wallet/tests/registerValidation.spec');
 require('./app/background/wallet/tests/basketValidation.spec');
