@@ -1,6 +1,5 @@
 import {reviewText} from '../../utils/reviewText';
 import React, { Component } from 'react';
-import Blocktime from '../../components/Blocktime';
 import PropTypes from 'prop-types';
 import { withRouter } from 'react-router';
 import { connect } from 'react-redux';
@@ -527,12 +526,9 @@ export class Records extends Component {
 
     return (
       <div className="records__bar">
-        <div className="records__bar-note">
-          {this.renderTreeUpdateInfo()}
-          {this.state.errorMessage
-            ? <div className="records__bar-error">{this.state.errorMessage}</div>
-            : null}
-        </div>
+        {this.state.errorMessage
+          ? <div className="records__bar-note"><div className="records__bar-error">{this.state.errorMessage}</div></div>
+          : null}
         <div className="records__bar-actions">
           <button
             type="button"
@@ -693,35 +689,54 @@ export class Records extends Component {
     );
   }
 
-  renderTreeUpdateInfo() {
-    const {t} = this.context;
-    const { currentHeight } = this.props;
-    const network = Network.get(this.props.network);
-    const { treeInterval } = network.names;
+  // The tree block the current records are committed at. A tree update lands on the first
+  // interval boundary at or after the transaction that wrote them, so the block is derived
+  // from the name's last UPDATE or REGISTER rather than from the clock.
+  getCommitBlock() {
+    const {currentHeight, network: networkId} = this.props;
 
-    // Next Tree Update Block (w.r.t. current height)
-    let block = currentHeight + (treeInterval - (currentHeight % treeInterval));
-    let text = 'treeUpdateGeneric';
-
-    // If last transaction was an UPDATE, then relative block
-    const { height, covenant } = this.props.domain?.lastTx || {};
-    if (
-      height &&
-      (covenant.action === 'UPDATE' || covenant.action === 'REGISTER')
-    ) {
-      block = height + (treeInterval - (height % treeInterval));
-
-      text =
-        currentHeight < block
-          ? 'treeUpdateFuture'
-          : 'treeUpdatePast';
+    // The header shows this count in every mode, including places that render the records
+    // read-only and do not resolve a network. Without one there is no block to name, and the
+    // count is shown on its own.
+    if (!networkId || typeof currentHeight !== 'number') {
+      return null;
     }
 
-    return (
-      <div className="tree-update">
-        {t(text)} {block} (<Blocktime height={block} fromNow prefix />)
-      </div>
-    );
+    const {treeInterval} = Network.get(networkId).names;
+    const {height, covenant} = this.props.domain?.lastTx || {};
+    const wroteRecords = height && (covenant.action === 'UPDATE' || covenant.action === 'REGISTER');
+
+    if (!wroteRecords) {
+      // Nothing has written records yet, so there is no committed block to name. Saying
+      // "last committed block" here would name a block that never held these records.
+      return {
+        block: currentHeight + (treeInterval - (currentHeight % treeInterval)),
+        state: 'next',
+      };
+    }
+
+    const block = height + (treeInterval - (height % treeInterval));
+    return {block, state: currentHeight < block ? 'pending' : 'committed'};
+  }
+
+  // The record count, with the commit block in the same line. It used to be two separate
+  // pieces of text - a count on one side and a sentence about the tree update on the other -
+  // which read as two unrelated statements and collided in the header.
+  renderRecordCount(rowCount) {
+    const countKey = rowCount === 1 ? 'recordsCountOne' : 'recordsCountMany';
+    const commit = this.getCommitBlock();
+
+    if (!commit || typeof commit.block !== 'number') {
+      return this.tr(countKey, rowCount);
+    }
+
+    const suffixKey = {
+      committed: 'recordsCountSuffixCommitted',
+      pending: 'recordsCountSuffixPending',
+      next: 'recordsCountSuffixNext',
+    }[commit.state];
+
+    return this.tr(countKey, rowCount) + this.tr(suffixKey, commit.block);
   }
 
   render() {
@@ -757,9 +772,7 @@ export class Records extends Component {
         <div className={cn('records__card', {'records__card--pending': pendingData})}>
           <div className="records__head">
             <h2 className="records__title">{t('records')}</h2>
-            <span className="records__count">
-              {this.tr(rowCount === 1 ? 'recordsCountOne' : 'recordsCountMany', rowCount)}
-            </span>
+            <span className="records__count">{this.renderRecordCount(rowCount)}</span>
           </div>
           <div className="records__table-wrap">
             <table className="records__table">
