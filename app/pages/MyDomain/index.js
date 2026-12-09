@@ -37,6 +37,8 @@ export class MyDomain extends Component {
 
   static contextType = I18nContext;
 
+  panelRef = React.createRef();
+
   state = {
     canonicalLoading: true,
     canonicalError: '',
@@ -45,7 +47,33 @@ export class MyDomain extends Component {
     activeTab: 'records',
   };
 
-  selectTab = activeTab => this.setState({activeTab});
+  selectTab = activeTab => {
+    if (activeTab === this.state.activeTab) {
+      return;
+    }
+
+    this.setState({activeTab});
+  };
+
+  componentDidUpdate(prevProps, prevState) {
+    if (prevState.activeTab === this.state.activeTab) {
+      return;
+    }
+
+    const panel = this.panelRef.current;
+
+    if (!panel) {
+      return;
+    }
+
+    // Restart the entrance on an element that must not be remounted: recreating the panel
+    // would recreate the records inside it and discard an unsaved draft. Dropping the class,
+    // reading a layout property to flush it, then re-adding it is what makes the animation
+    // replay on a node that is already in the document.
+    panel.classList.remove('my-domain__panel--enter');
+    panel.getBoundingClientRect();
+    panel.classList.add('my-domain__panel--enter');
+  }
 
   async componentDidMount() {
     await this.refreshNameInfo();
@@ -112,42 +140,32 @@ export class MyDomain extends Component {
     if (info.registered) {
       if (domain.pendingOperation === 'RENEW') {
         return (
-          <div
-            className="my-domain__header__renewing-link"
-          >
+          <button type="button" className="my-domain__action my-domain__action--pending" disabled>
             {t('renewing')}...
-          </div>
+          </button>
         );
       }
 
       return (
-        <div
-          className="my-domain__header__reveal-link"
-          onClick={this.handleRenew}
-        >
+        <button type="button" className="my-domain__action" onClick={this.handleRenew}>
           {t('renew')}
-        </div>
+        </button>
       );
 
     // Else, show register
     } else {
       if (domain.pendingOperation === 'REGISTER') {
         return (
-          <div
-            className="my-domain__header__renewing-link"
-          >
+          <button type="button" className="my-domain__action my-domain__action--pending" disabled>
             {t('registering')}...
-          </div>
+          </button>
         );
       }
 
       return (
-        <div
-          className="my-domain__header__reveal-link"
-          onClick={this.handleRegister}
-        >
+        <button type="button" className="my-domain__action" onClick={this.handleRegister}>
           {t('register')}
-        </div>
+        </button>
       );
     }
   }
@@ -182,14 +200,16 @@ export class MyDomain extends Component {
           {t('back')}
         </div>
         <div className="my-domain__header">
-          <div className="my-domain__header__title">
-            {formatName(name)}
-            <div
-              className="my-domain__header__title__explorer-open-icon"
-              onClick={viewOnExplorer} />
-          </div>
-          <div className="my-domain__header__expires-text">
-            {this.renderExpireText()}
+          <div className="my-domain__header__main">
+            <div className="my-domain__header__title">
+              {formatName(name)}
+              <div
+                className="my-domain__header__title__explorer-open-icon"
+                onClick={viewOnExplorer} />
+            </div>
+            <div className="my-domain__header__expires-text">
+              {this.renderExpireText()}
+            </div>
           </div>
           {this.renderRegisterOrRenewal()}
         </div>
@@ -201,7 +221,8 @@ export class MyDomain extends Component {
           onChange={this.selectTab}
         />
         <div
-          className="my-domain__panel"
+          ref={this.panelRef}
+          className="my-domain__panel my-domain__panel--enter"
           role="tabpanel"
           aria-labelledby={`my-domain-tab-${activeTab}`}
         >
