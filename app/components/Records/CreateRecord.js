@@ -1,11 +1,15 @@
 import React, { Component } from 'react';
 import PropTypes from 'prop-types';
-import { TableItem, TableRow } from '../Table';
 import { deserializeRecord, validate } from '../../utils/recordHelpers';
 import { DROPDOWN_TYPES } from '../../ducks/names';
-import Dropdown from '../Dropdown';
 import { I18nContext } from '../../utils/i18n';
 
+// Adding a record used to be a special row inside the table that appeared when you pressed a
+// button, and it competed with the rows above it for the same columns. It is a form under
+// the table now, which is what it is: a separate action with its own fields, not a record.
+//
+// The type is a native select, so the field is a real form control that the browser draws
+// above everything and that keyboard users can drive without a custom widget.
 class CreateRecord extends Component {
   static contextType = I18nContext;
 
@@ -19,7 +23,6 @@ class CreateRecord extends Component {
   };
 
   state = {
-    isCreating: false,
     currentTypeIndex: 0,
     value: '',
     errorMessage: '',
@@ -36,15 +39,13 @@ class CreateRecord extends Component {
   }
 
   componentDidUpdate(prevProps, prevState) {
-    if (
-      this.state.isCreating !== prevState.isCreating
-      || Boolean(this.state.value.trim()) !== Boolean(prevState.value.trim())
-    ) {
+    // Only the presence of text matters, not every keystroke: the parent needs to know
+    // whether there is something unsaved, not what it says.
+    if (Boolean(this.state.value.trim()) !== Boolean(prevState.value.trim())) {
       this.syncPending();
     }
   }
 
-  // An open form with nothing typed is not a pending change; an open form with text is.
   syncPending = () => {
     const {pendingId, registerPending} = this.props;
 
@@ -52,13 +53,13 @@ class CreateRecord extends Component {
       return;
     }
 
-    registerPending(pendingId, this.state.isCreating && this.state.value.trim()
+    registerPending(pendingId, this.state.value.trim()
       ? {kind: 'create', index: null, commit: this.commit}
       : null);
   };
 
-  // Validates the form and returns the record, resetting the form. Shared by the tick and by
-  // "submit everything" so both agree on what is valid.
+  // Validates the form and returns the record, clearing the form. Shared by the add button
+  // and by "submit everything" so both agree on what is valid.
   commit = () => {
     const {value, currentTypeIndex} = this.state;
     const {label: type} = DROPDOWN_TYPES[currentTypeIndex];
@@ -77,26 +78,12 @@ class CreateRecord extends Component {
       throw new Error(errorMessage);
     }
 
-    this.setState({
-      isCreating: false,
-      currentTypeIndex: 0,
-      value: '',
-      errorMessage: '',
-    });
+    this.setState({currentTypeIndex: 0, value: '', errorMessage: ''});
     return record;
   };
 
-  cancel = () => {
-    this.setState({
-      isCreating: false,
-      value: '',
-      errorMessage: '',
-      currentTypeIndex: 0,
-    });
-  };
-
   createRecord = () => {
-    if (this.props.disabled) {
+    if (this.props.disabled || !this.state.value.trim()) {
       return;
     }
 
@@ -113,84 +100,60 @@ class CreateRecord extends Component {
   };
 
   render() {
-    return this.state.isCreating
-      ? this.renderCreationRow()
-      : this.renderCreateButton();
-  }
+    const {t} = this.context;
+    const {disabled} = this.props;
 
-  renderTypeDropdown() {
     return (
-      <TableItem className="records-table__create-record__record-type-dropdown">
-        <Dropdown
-          currentIndex={this.state.currentTypeIndex}
-          onChange={i => this.setState({currentTypeIndex: i, errorMessage: ''})}
-          items={DROPDOWN_TYPES}
-          disabled={this.props.disabled}
-        />
-      </TableItem>
-    );
-  }
-
-  renderInput(name) {
-    return (
-      <TableItem>
-        <input
-          type="text"
-          value={this.state[name]}
-          onChange={e => this.setState({
-            [name]: e.target.value,
-            errorMessage: '',
-          })}
-          disabled={this.props.disabled}
-        />
-      </TableItem>
-    );
-  }
-
-  renderCreationRow() {
-    return (
-      <TableRow className="records-table__create-record">
-        <div className="records-table__create-record__error-message">
-          {this.state.errorMessage}
+      <form
+        className="records__add"
+        noValidate
+        onSubmit={e => {
+          e.preventDefault();
+          this.createRecord();
+        }}
+      >
+        <div className="records__add-title">{t('recordsAddRecord')}</div>
+        <div className="records__add-row">
+          <label className="records__field records__field--type">
+            <span className="records__label">{t('recordsType')}</span>
+            <select
+              className="records__select"
+              value={this.state.currentTypeIndex}
+              disabled={disabled}
+              onChange={e => this.setState({
+                currentTypeIndex: Number(e.target.value),
+                errorMessage: '',
+              })}
+            >
+              {DROPDOWN_TYPES.map((item, i) => (
+                <option key={item.label} value={i}>{item.label}</option>
+              ))}
+            </select>
+          </label>
+          <label className="records__field records__field--value">
+            <span className="records__label">{t('recordsValue')}</span>
+            <input
+              type="text"
+              className="records__input"
+              value={this.state.value}
+              disabled={disabled}
+              spellCheck={false}
+              autoComplete="off"
+              onChange={e => this.setState({ value: e.target.value, errorMessage: '' })}
+            />
+          </label>
+          <button
+            type="submit"
+            className="records__add-submit"
+            disabled={disabled || !this.state.value.trim()}
+          >
+            {t('add')}
+          </button>
         </div>
-        <div className="records-table__create-record__inputs">
-          {this.renderTypeDropdown()}
-          {this.renderInput('value')}
-          <TableItem>
-            <div className="records-table__actions">
-              <button
-                type="button"
-                className="records-table__actions__accept"
-                aria-label={this.context.t('save')}
-                title={this.context.t('save')}
-                disabled={Boolean(this.state.errorMessage)}
-                onClick={this.createRecord}
-              />
-              <button
-                type="button"
-                className="records-table__actions__cancel"
-                aria-label={this.context.t('cancel')}
-                title={this.context.t('cancel')}
-                onClick={this.cancel}
-              />
-            </div>
-          </TableItem>
-        </div>
-      </TableRow>
-    );
-  }
-
-  renderCreateButton() {
-    return !this.props.disabled && (
-      <TableRow className="records-table__create-record">
-        <button
-          type="button"
-          className="records-table__create-record__create-btn"
-          onClick={() => this.setState({isCreating: true})}
-        >
-          {this.context.t('recordsAddRecord')}
-        </button>
-      </TableRow>
+        {this.state.errorMessage
+          ? <div className="records__error">{this.state.errorMessage}</div>
+          : null}
+      </form>
     );
   }
 }

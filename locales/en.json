@@ -2189,6 +2189,8 @@
   "proofKeyEncryptedQuestion": "Is the key encrypted with a passphrase?",
   "proofManualInstruction": "Manual Instruction",
   "recordsAddRecord": "Add Record",
+  "add": "Add",
+  "recordsActions": "Actions",
   "exchangeCancelListingHint": "Cancel the listing if you do not want this.",
   "expiringWalletFocusHint": "This view focuses on names in your wallet. Global expiring discovery needs full-node or indexed Shakedex channel support.",
   "expiringChannelObservedHint": "Listings and pending listings observed by %s. This is not the full global expiry list yet.",

@@ -2189,6 +2189,8 @@
   "proofKeyEncryptedQuestion": "该私钥是否使用口令加密？",
   "proofManualInstruction": "手动操作说明",
   "recordsAddRecord": "添加记录",
+  "add": "添加",
+  "recordsActions": "操作",
   "exchangeCancelListingHint": "如果不需要，请取消该挂单。",
   "expiringWalletFocusHint": "此视图只显示你钱包中的域名。全局到期发现需要全节点或已索引的 Shakedex 频道支持。",
   "expiringChannelObservedHint": "由 %s 观测到的挂单和待处理挂单。这还不是完整的全局到期列表。",

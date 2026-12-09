@@ -1,10 +1,9 @@
 import React, {Component} from "react";
 import PropTypes from "prop-types";
-import {TableItem, TableRow} from "../../components/Table";
-import {DROPDOWN_TYPES} from "../../ducks/names";
 import {serializeRecord} from "../../utils/recordHelpers";
-import classNames from 'classnames';
+import {recordTypeModifier} from './recordType';
 
+// The read-only row, shown when the wallet is not allowed to change this name.
 class Record extends Component {
   static propTypes = {
     className: PropTypes.string,
@@ -12,15 +11,21 @@ class Record extends Component {
   };
 
   render() {
-    const value = serializeRecord(this.props.record);
     const {type} = this.props.record || {};
-    const currentTypeIndex = DROPDOWN_TYPES.findIndex((d) => d.label === type);
+    const value = serializeRecord(this.props.record);
 
     return (
-      <TableRow className={this.props.className}>
-        <TableItem className="record__type">{DROPDOWN_TYPES[currentTypeIndex].label}</TableItem>
-        <TableItem className="record__value">{value}</TableItem>
-      </TableRow>
+      <tr className="records__row">
+        <td className="records__cell records__cell--type">
+          <span className={`records__type records__type--${recordTypeModifier(type)}`}>
+            {type}
+          </span>
+        </td>
+        <td className="records__cell records__cell--value">
+          <span className="record__value records__value" title={value}>{value}</span>
+        </td>
+        <td className="records__cell records__cell--actions" />
+      </tr>
     );
   }
 }

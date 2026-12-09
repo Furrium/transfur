@@ -1,6 +1,5 @@
 import {reviewText} from '../../utils/reviewText';
 import React, { Component } from 'react';
-import { HeaderItem, HeaderRow, Table, TableRow } from '../Table';
 import Blocktime from '../../components/Blocktime';
 import PropTypes from 'prop-types';
 import { withRouter } from 'react-router';
@@ -519,39 +518,53 @@ export class Records extends Component {
     );
   }
 
-  renderActionRow() {
-    return (this.props.domain && this.props.domain.isOwner) && (
-      <TableRow className="records-table__action-row">
-        <div className="records-table__action-row__error-message">
-          {this.state.errorMessage}
+  renderActionBar() {
+    const owner = this.props.domain && this.props.domain.isOwner;
+
+    if (!owner) {
+      return null;
+    }
+
+    return (
+      <div className="records__bar">
+        <div className="records__bar-note">
+          {this.renderTreeUpdateInfo()}
+          {this.state.errorMessage
+            ? <div className="records__bar-error">{this.state.errorMessage}</div>
+            : null}
         </div>
-        <button
-          className="records-table__action-row__import-btn"
-          disabled={this.state.isImporting || this.state.isUpdating || Boolean(this.props.pendingData) || this.state.importReview?.kind === 'shakex'}
-          onClick={this.onImportProposal}
-        >
-          {this.state.isImporting ? this.tr('recordsImporting') : this.tr('recordsImport')}
-        </button>
-        <button
-          className="records-table__action-row__submit-btn"
-          disabled={(!this.hasChanged() && !this.state.pendingCount) || this.state.isUpdating || this.state.isImporting}
-          onClick={this.onSubmitClick}
-        >
-          {this.tr('recordsSubmit')}
-        </button>
-        <button
-          className="records-table__action-row__dismiss-link"
-          onClick={() => this.setState({
-            updatedResource: cloneResource(this.props.resource) || makeDefaultResource(),
-            isDirty: false,
-            importReview: null,
-            errorMessage: '',
-          })}
-          disabled={!this.hasChanged() || this.state.isUpdating || this.state.isImporting}
-        >
-          {this.tr('recordsDiscard')}
-        </button>
-      </TableRow>
+        <div className="records__bar-actions">
+          <button
+            type="button"
+            className="records__bar-button"
+            disabled={this.state.isImporting || this.state.isUpdating || Boolean(this.props.pendingData) || this.state.importReview?.kind === 'shakex'}
+            onClick={this.onImportProposal}
+          >
+            {this.state.isImporting ? this.tr('recordsImporting') : this.tr('recordsImport')}
+          </button>
+          <button
+            type="button"
+            className="records__bar-button"
+            disabled={(!this.hasChanged() && !this.state.pendingCount) || this.state.isUpdating || this.state.isImporting}
+            onClick={this.onSubmitClick}
+          >
+            {this.tr('recordsSubmit')}
+          </button>
+          <button
+            type="button"
+            className="records__bar-button records__bar-button--quiet"
+            onClick={() => this.setState({
+              updatedResource: cloneResource(this.props.resource) || makeDefaultResource(),
+              isDirty: false,
+              importReview: null,
+              errorMessage: '',
+            })}
+            disabled={!this.hasChanged() || this.state.isUpdating || this.state.isImporting}
+          >
+            {this.tr('recordsDiscard')}
+          </button>
+        </div>
+      </div>
     );
   }
 
@@ -711,22 +724,6 @@ export class Records extends Component {
     );
   }
 
-  renderHeaders() {
-    return (
-      <HeaderRow>
-        <HeaderItem>
-          <div>{this.tr('recordsType')}</div>
-        </HeaderItem>
-        <HeaderItem>
-          {this.tr('recordsValue')}
-        </HeaderItem>
-        <HeaderItem>
-          {this.renderTreeUpdateInfo()}
-        </HeaderItem>
-      </HeaderRow>
-    );
-  }
-
   render() {
     const {t} = this.context;
     const {
@@ -751,23 +748,50 @@ export class Records extends Component {
       return this.renderRefreshStatus();
     }
 
+    const rowCount = (this.state.updatedResource.records || []).length;
+
     const records = (
-      <div>
+      <div className="records">
         {this.renderRefreshStatus()}
         {this.renderImportReview()}
-        <Table
-          className={cn('records-table', {
-            'records-table--pending': pendingData,
-            'records-table--shakex': editable && domain.isOwner,
-          })}
-        >
-          {this.renderHeaders()}
-          {this.renderRows()}
+        <div className={cn('records__card', {'records__card--pending': pendingData})}>
+          <div className="records__head">
+            <h2 className="records__title">{t('records')}</h2>
+            <span className="records__count">
+              {this.tr(rowCount === 1 ? 'recordsCountOne' : 'recordsCountMany', rowCount)}
+            </span>
+          </div>
+          <div className="records__table-wrap">
+            <table className="records__table">
+              <thead>
+                <tr>
+                  <th scope="col" className="records__th records__th--type">
+                    {this.tr('recordsType')}
+                  </th>
+                  <th scope="col" className="records__th">
+                    {this.tr('recordsValue')}
+                  </th>
+                  <th scope="col" className="records__th records__th--actions">
+                    <span className="records__visually-hidden">{this.tr('recordsActions')}</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {rowCount
+                  ? this.renderRows()
+                  : (
+                    <tr>
+                      <td className="records__empty" colSpan={3}>{this.tr('recordsEmpty')}</td>
+                    </tr>
+                  )}
+              </tbody>
+            </table>
+          </div>
+          {(!pendingData && editable) ? this.renderActionBar() : null}
           {(!pendingData && editable) ? this.renderCreateRecord() : null}
-          {(!pendingData && editable) ? this.renderActionRow() : null}
           {pendingData ? this.renderPendingUpdateOverlay() : null}
           {transferring || domain.pendingOperation === 'TRANSFER' ? this.renderTransferringOverlay() : null}
-        </Table>
+        </div>
         {this.renderSubmitConfirmation()}
       </div>
     );

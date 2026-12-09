@@ -1,328 +1,542 @@
 @import "../../variables.scss";
 
-.records-table {
-  margin-top: 2rem;
+// The DNS records section, laid out after the console at my.furrydns.com: a bordered card
+// whose header names the section and counts the records, a real <table> with a sticky header
+// of small monospaced capitals, one hairline between rows instead of a box around every cell,
+// and the type as a colour-coded badge so a list can be scanned by what each record does.
+//
+// The card is the unit because these records belong to one name and the bar at the bottom
+// submits all of them in one transaction. Adding a record is a form under the table rather
+// than a row inside it - it is a different action from reading one.
+
+.records {
+  @extend %col-nowrap;
+}
+
+.records__card {
   position: relative;
+  background-color: var(--fns-surface, #fff);
+  border: 1px solid var(--fns-border, #e2e2e2);
+  border-radius: var(--fns-radius-lg, 0.75rem);
+  overflow: hidden;
+}
 
-  &__refresh-status {
-    @extend %row-nowrap;
-    align-items: center;
-    gap: 1rem;
-    margin: 1rem 0 -1rem;
-    padding: 0.65rem 0.75rem;
-    border: 1px solid darken($athens-gray, 5);
-    border-radius: 0.25rem;
-    background: $athens-gray;
-    font-size: 0.8rem;
+.records__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.9rem 1.1rem;
+  border-bottom: 1px solid var(--fns-border, #e2e2e2);
+}
 
-    &--error {
-      color: $orange-red;
-    }
+.records__title {
+  margin: 0;
+  font-size: var(--fns-text-lg, 1rem);
+  font-weight: 600;
+  color: var(--fns-text, #16161a);
+}
 
-    &__message {
-      flex: 1 1 auto;
-    }
+.records__count {
+  font-family: 'Roboto Mono', monospace;
+  font-size: 0.72rem;
+  color: var(--fns-text-muted, #909095);
+  white-space: nowrap;
+}
 
-    &__button {
-      @extend %btn-secondary;
-      flex: 0 0 auto;
-      padding: 0.35rem 0.65rem;
-      font-size: 0.75rem;
+// Capped and scrollable with the header pinned: a name can carry a long list, and the column
+// labels should still be readable at the bottom of it.
+.records__table-wrap {
+  max-height: 45vh;
+  overflow: auto;
+  scrollbar-width: thin;
+  scrollbar-color: rgb(var(--fns-text-rgb, 22 22 26) / 0.18) transparent;
 
-      &:disabled {
-        opacity: 0.4;
-        cursor: default;
-      }
-    }
+  &::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
   }
 
-  &__actions {
-    @extend %row-nowrap;
-    justify-content: flex-end;
-    align-items: center;
-    flex: 1 0 auto;
+  &::-webkit-scrollbar-thumb {
+    background-color: rgb(var(--fns-text-rgb, 22 22 26) / 0.14);
+    border-radius: var(--fns-radius-pill, 999px);
+  }
+}
 
-    &__edit,
-    &__remove,
-    &__accept,
-    &__cancel {
-      // 24px hit area with a 14px glyph: the icons themselves stay quiet, but the thing
-      // you have to click is no longer the size of the icon.
-      width: 1.5rem;
-      height: 1.5rem;
-      background-size: 0.875rem 0.875rem;
-      background-repeat: no-repeat;
-      background-color: transparent;
-      background-position: center;
-      cursor: pointer;
-      opacity: 0.9;
-      transition: opacity 250ms ease-in-out;
-      border: none;
-      outline: none;
-      padding: 0;
+.records__table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--fns-text-sm, 0.82rem);
+}
 
-      &:hover {
-        opacity: 0.8;
-      }
+.records__th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 0.55rem 1.1rem;
+  text-align: left;
+  font-family: 'Roboto Mono', monospace;
+  font-size: 0.65rem;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--fns-text-muted, #909095);
+  background-color: var(--fns-surface-sunken, #f4f5f8);
+  border-bottom: 1px solid var(--fns-border, #e2e2e2);
+  white-space: nowrap;
+}
 
-      &:active {
-        opacity: 1;
-      }
+.records__th--type {
+  width: 6rem;
+}
 
-      &:disabled {
-        opacity: 0.25;
-        cursor: default;
-      }
-    }
+.records__th--actions {
+  width: 5.5rem;
+}
 
-    &__edit {
-      background-image: url(../../assets/images/edit-gray.svg);
-    }
+.records__cell {
+  padding: 0.6rem 1.1rem;
+  border-top: 1px solid var(--fns-border, #e2e2e2);
+  vertical-align: middle;
+}
 
-    &__remove {
-      background-image: url(../../assets/images/delete-gray.svg);
-      margin-left: 1rem;
-    }
+.records__table tbody tr:first-child .records__cell {
+  border-top: 0;
+}
 
-    &__accept {
-      background-image: url(../../assets/images/check-green.svg);
-    }
+.records__row:hover .records__cell {
+  background-color: rgb(var(--fns-text-rgb, 22 22 26) / 0.03);
+}
 
-    &__cancel {
-      height: 0.6rem;
-      background-image: url(../../assets/images/x-red.svg);
-      margin-top: 0.1rem;
-      margin-left: 1rem;
-    }
+// A staged row is visible in the list, not only in the state of a button.
+.records__row--edited .records__cell {
+  background-color: rgb(var(--fns-brand-rgb, 92 255 208) / 0.07);
+}
+
+.records__row--editing .records__cell {
+  background-color: rgb(var(--fns-text-rgb, 22 22 26) / 0.05);
+}
+
+.records__cell--type {
+  white-space: nowrap;
+}
+
+.records__cell--value {
+  width: 100%;
+}
+
+.records__cell--actions {
+  text-align: right;
+  white-space: nowrap;
+}
+
+// One hue per family: nameservers, the DNSSEC material that secures them, and the addresses
+// they delegate to.
+//
+// These are literal colours rather than theme tokens. A badge is a saturated tint with text
+// of the same hue on top, and a single token cannot be both: the light theme needs a dark
+// text on a pale tint, the dark theme the reverse. The pair below is the reference palette
+// adapted for light, and the dark block further down swaps in its own.
+.records__type {
+  display: inline-block;
+  min-width: 2.9rem;
+  padding: 0.15rem 0.42rem;
+  border-radius: var(--fns-radius-sm, 0.25rem);
+  text-align: center;
+  font-family: 'Roboto Mono', monospace;
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  color: #4a4a52;
+  background-color: rgb(74 74 82 / 0.09);
+
+  &--ns {
+    color: #1a63c4;
+    background-color: rgb(88 166 255 / 0.16);
   }
 
-  .table {
-    &__header {
-      &__item:nth-of-type(1) {
-        flex: 0 0 7rem;
-      }
-
-      &__item:nth-of-type(2) {
-        flex: 1 0 16rem;
-      }
-
-      &__item:nth-of-type(3) {
-        flex: 0 0 4rem;
-      }
-
-      &__item:nth-of-type(4) {
-        flex: 0 0 4rem;
-      }
-    }
-
-    &__row {
-      &__item:nth-of-type(1) {
-        flex: 0 0 7rem;
-      }
-
-      &__item:nth-of-type(2) {
-        flex: 1 1 16rem;
-        min-width: 0;
-        overflow-wrap: anywhere;
-        white-space: normal;
-      }
-
-      &__item:nth-of-type(3) {
-        flex: 0 0 4rem;
-      }
-
-      &__item:nth-of-type(4) {
-        flex: 0 0 4rem;
-      }
-    }
+  &--ds {
+    color: #8a6100;
+    background-color: rgb(240 180 41 / 0.20);
   }
 
-  &__create-record {
-    position: relative;
-    height: 3.8rem !important;
-
-    &__error-message {
-      position: absolute;
-      bottom: 0;
-      width: 100%;
-      text-align: center;
-      flex: 0 0 auto;
-      color: $orange-red;
-      font-size: 0.7rem;
-      padding-bottom: 0.15rem;
-    }
-
-    // `display: contents` drops this wrapper out of the box tree so its children line up
-    // with the columns above them. As a plain div it was the row's only in-flow child, so
-    // the dropdown, the input and the buttons were laid out inside it and drifted out of
-    // alignment with the header.
-    &__inputs {
-      display: contents;
-    }
-
-    &__create-btn {
-      @extend %btn-secondary;
-
-      margin: auto;
-      font-size: 0.8rem;
-      padding: 0.5rem 1rem;
-    }
-
-    &__record-type-dropdown {
-      .dropdown {
-        align-self: center;
-
-        &__current-item {
-          width: 6rem;
-          padding: 0.25rem 0.5rem;
-          font-size: 0.7rem;
-          border-radius: 0.25rem;
-
-          &::after {
-            top: 0.3rem;
-            right: 0.5rem;
-            height: 0.4rem;
-            width: 0.4rem;
-          }
-        }
-
-        &__options {
-          padding: 0.25rem 0;
-        }
-
-        &__option {
-          padding: 0.25rem 0.5rem;
-          font-size: 0.7rem;
-        }
-
-        &--opened {
-          .dropdown {
-            &__current-item {
-              border-bottom-left-radius: 0;
-              border-bottom-right-radius: 0;
-              &::after {
-                top: 0.55rem;
-              }
-            }
-          }
-        }
-      }
-    }
-
-    .table {
-      &__row {
-        // The type dropdown opens downward out of its cell. Every cell clips its overflow
-        // (see .table__row__item in the table stylesheet) so a long value cannot spill,
-        // which is right for a value and wrong for a menu: the panel was cut to the height
-        // of its own cell, which is what made it look trapped inside the table.
-        &__item.records-table__create-record__record-type-dropdown {
-          overflow: visible;
-        }
-
-        &__item {
-          @extend %row-nowrap;
-
-          input {
-            flex: 1 1 auto;
-            width: 0;
-            border: none;
-            border-bottom: 1px dashed var(--fns-border-strong, #c2c2c2);
-            background-color: transparent;
-            color: var(--fns-text, #16161a);
-            outline: none;
-          }
-        }
-      }
-    }
+  &--glue {
+    color: #0a7f5f;
+    background-color: rgb(0 169 126 / 0.14);
   }
 
-  &__action-row {
-    @extend %row-nowrap;
-    background-color: rgb(var(--fns-text-rgb, 22 22 26) / 0.04);
-    border: 1px solid var(--fns-border, #e2e2e2);
-    align-items: center;
-    justify-content: flex-end;
-
-    &__add-btn,
-    &__import-btn,
-    &__submit-btn {
-      padding: 0.25rem 0.5rem;
-      width: 5rem;
-      font-size: 0.8rem;
-      margin-right: 1rem;
-    }
-
-    &__dismiss-link {
-      font-size: 0.8rem;
-      margin-right: 1rem;
-    }
-
-    &__add-btn {
-      @extend %btn-secondary;
-    }
-
-    &__import-btn {
-      @extend %btn-secondary;
-      width: auto;
-      padding: 0.25rem 0.65rem;
-      font-size: 0.75rem;
-      margin-right: 1rem;
-    }
-
-    &__submit-btn {
-      @extend %btn-primary;
-    }
-
-    &__dismiss-link {
-      @extend %link;
-      font-size: 0.8rem;
-      margin-right: 1rem;
-      border: none;
-      outline: none;
-      background-color: transparent;
-
-      &:disabled {
-        opacity: 0.1;
-        cursor: default;
-      }
-    }
-
-    &__error-message {
-      font-size: 0.8rem;
-      color: $orange-red;
-      margin-right: 1rem;
-      flex: 1 1 auto;
-    }
+  &--synth {
+    color: #6b46c1;
+    background-color: rgb(139 92 246 / 0.14);
   }
 
-  &__none {
-    padding: 0.75rem 0;
+  &--txt {
+    color: #4a4a52;
+    background-color: rgb(74 74 82 / 0.09);
+  }
+}
+
+body.bob-theme-dark .records__type {
+  color: #b8bec6;
+  background-color: rgb(154 160 168 / 0.14);
+
+  &--ns {
+    color: #9ccdff;
+    background-color: rgb(122 184 255 / 0.14);
   }
 
-  &__pending-overlay {
-    display: inline-block;
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
-    line-height: 100%;
-    background-color: rgba($black, 0.45);
-    color: $white;
-    z-index: 100;
-    border-top-left-radius: 4px;
-    border-top-right-radius: 4px;
+  &--ds {
+    color: #f5d080;
+    background-color: rgb(242 193 78 / 0.14);
+  }
 
-    &__content {
-      @extend %row-nowrap;
+  &--glue {
+    color: #7ff0cd;
+    background-color: rgb(62 230 180 / 0.15);
+  }
 
-      align-items: center;
-      justify-content: center;
-      height: 100%;
-      width: 100%;
+  &--synth {
+    color: #c9a9ff;
+    background-color: rgb(186 140 255 / 0.16);
+  }
+
+  &--txt {
+    color: #b8bec6;
+    background-color: rgb(154 160 168 / 0.14);
+  }
+}
+
+// A value can be a 64-character DS digest. It runs to two lines and no further, with the
+// whole text in the title: the list stays scannable and nothing is hidden outright.
+.records__value {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  font-family: 'Roboto Mono', monospace;
+  font-size: 0.78rem;
+  line-height: 1.45;
+  color: var(--fns-text, #16161a);
+}
+
+.records__empty {
+  padding: 2.5rem 1rem;
+  text-align: center;
+  color: var(--fns-text-muted, #909095);
+  font-size: var(--fns-text-sm, 0.82rem);
+}
+
+.records__visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+// ---- row actions -----------------------------------------------------------------
+// 24px targets with 13px glyphs: the icons stay quiet, the thing you aim at does not.
+.records__actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.records__icon {
+  width: 1.5rem;
+  height: 1.5rem;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--fns-radius-sm, 0.25rem);
+  background-color: transparent;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: 0.8rem 0.8rem;
+  cursor: pointer;
+  opacity: 0.7;
+  transition:
+    opacity var(--fns-motion-fast, 140ms) var(--fns-motion-ease-out, ease-out),
+    background-color var(--fns-motion-fast, 140ms) var(--fns-motion-ease-out, ease-out),
+    border-color var(--fns-motion-fast, 140ms) var(--fns-motion-ease-out, ease-out);
+
+  &:hover:not(:disabled) {
+    opacity: 1;
+    background-color: rgb(var(--fns-text-rgb, 22 22 26) / 0.08);
+    border-color: var(--fns-border, #e2e2e2);
+  }
+
+  &:focus-visible {
+    outline: none;
+    opacity: 1;
+    box-shadow: var(--fns-focus-ring, 0 0 0 3px rgb(92 255 208 / 0.35));
+  }
+
+  &:disabled {
+    opacity: 0.3;
+    cursor: default;
+  }
+
+  &--edit {
+    background-image: url('../../assets/images/edit-gray.svg');
+  }
+
+  &--remove {
+    background-image: url('../../assets/images/delete-gray.svg');
+  }
+
+  &--accept {
+    background-image: url('../../assets/images/check-green.svg');
+  }
+
+  &--cancel {
+    background-image: url('../../assets/images/x-red.svg');
+  }
+}
+
+// ---- fields ---------------------------------------------------------------------
+.records__select,
+.records__input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 0.4rem 0.55rem;
+  font: inherit;
+  font-size: 0.78rem;
+  font-family: 'Roboto Mono', monospace;
+  color: var(--fns-text, #16161a);
+  background-color: var(--fns-canvas, #fff);
+  border: 1px solid var(--fns-border, #e2e2e2);
+  border-radius: var(--fns-radius-sm, 0.25rem);
+
+  &:focus {
+    outline: none;
+    border-color: var(--fns-brand, #00a97e);
+    box-shadow: var(--fns-focus-ring, 0 0 0 3px rgb(92 255 208 / 0.35));
+  }
+}
+
+.records__select {
+  cursor: pointer;
+}
+
+.records__error {
+  margin-top: 0.35rem;
+  font-size: 0.72rem;
+  color: var(--fns-danger, #f85149);
+}
+
+// ---- submit bar -----------------------------------------------------------------
+.records__bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.7rem 1.1rem;
+  border-top: 1px solid var(--fns-border, #e2e2e2);
+  background-color: var(--fns-surface-sunken, #f4f5f8);
+  flex-wrap: wrap;
+}
+
+.records__bar-note {
+  flex: 1 1 12rem;
+  min-width: 0;
+  font-size: 0.72rem;
+  color: var(--fns-text-muted, #909095);
+}
+
+.records__bar-error {
+  margin-top: 0.2rem;
+  color: var(--fns-danger, #f85149);
+}
+
+.records__bar-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.records__bar-button {
+  padding: 0.42rem 0.85rem;
+  font: inherit;
+  font-size: 0.78rem;
+  color: var(--fns-text, #16161a);
+  background-color: var(--fns-surface, #fff);
+  border: 1px solid var(--fns-border-strong, #c2c2c2);
+  border-radius: var(--fns-radius-pill, 999px);
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    background-color var(--fns-motion-fast, 140ms) var(--fns-motion-ease-out, ease-out),
+    border-color var(--fns-motion-fast, 140ms) var(--fns-motion-ease-out, ease-out);
+
+  &:hover:not(:disabled) {
+    background-color: rgb(var(--fns-text-rgb, 22 22 26) / 0.06);
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--fns-focus-ring, 0 0 0 3px rgb(92 255 208 / 0.35));
+  }
+
+  &:disabled {
+    opacity: 0.45;
+    cursor: default;
+  }
+
+  &--quiet {
+    border-color: transparent;
+    background-color: transparent;
+    color: var(--fns-text-secondary, #4a4a52);
+  }
+}
+
+// ---- add a record ---------------------------------------------------------------
+.records__add {
+  padding: 0.9rem 1.1rem 1rem;
+  border-top: 1px solid var(--fns-border, #e2e2e2);
+  background-color: var(--fns-surface, #fff);
+}
+
+.records__add-title {
+  margin-bottom: 0.6rem;
+  font-family: 'Roboto Mono', monospace;
+  font-size: 0.65rem;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--fns-text-muted, #909095);
+}
+
+.records__add-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+}
+
+.records__field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  min-width: 0;
+}
+
+.records__field--type {
+  flex: 0 0 6rem;
+}
+
+.records__field--value {
+  flex: 1 1 14rem;
+}
+
+.records__label {
+  font-family: 'Roboto Mono', monospace;
+  font-size: 0.65rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--fns-text-muted, #909095);
+}
+
+.records__add-submit {
+  padding: 0.42rem 0.9rem;
+  font: inherit;
+  font-size: 0.78rem;
+  color: var(--fns-accent-contrast, #04211a);
+  background-color: var(--fns-brand, #00a97e);
+  border: 1px solid var(--fns-brand, #00a97e);
+  border-radius: var(--fns-radius-pill, 999px);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: filter var(--fns-motion-fast, 140ms) var(--fns-motion-ease-out, ease-out);
+
+  &:hover:not(:disabled) {
+    filter: brightness(1.06);
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--fns-focus-ring, 0 0 0 3px rgb(92 255 208 / 0.35));
+  }
+
+  &:disabled {
+    opacity: 0.45;
+    cursor: default;
+  }
+}
+
+// The canonical-refresh banner. It sits above the card rather than inside it, because it
+// describes the chain data the card is showing.
+.records-table__refresh-status {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin: 0 0 0.75rem;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--fns-border, #e2e2e2);
+  border-radius: var(--fns-radius-sm, 0.25rem);
+  background-color: var(--fns-surface-sunken, #f4f5f8);
+  font-size: 0.78rem;
+  color: var(--fns-text-secondary, #4a4a52);
+
+  &--error {
+    color: var(--fns-danger, #f85149);
+  }
+
+  &__message {
+    flex: 1 1 auto;
+  }
+
+  &__button {
+    @extend %btn-secondary;
+    flex: 0 0 auto;
+    padding: 0.35rem 0.65rem;
+    font-size: 0.72rem;
+
+    &:disabled {
+      opacity: 0.4;
+      cursor: default;
     }
   }
 }
+
+// Covers the card while the update is in flight, so the records cannot be edited into a
+// state that no longer matches what is being written.
+.records-table__pending-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: rgb(var(--fns-surface-rgb, 255 255 255) / 0.72);
+  color: var(--fns-text, #16161a);
+  border-radius: var(--fns-radius-lg, 0.75rem);
+  backdrop-filter: blur(1px);
+
+  &__content {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 1rem;
+    font-size: 0.82rem;
+  }
+}
+
+.tree-update {
+  font-size: 0.72rem;
+  color: var(--fns-text-muted, #909095);
+}
+
+// ---- preserved features ----------------------------------------------------------
+// The import review and the selling panel are separate surfaces that happen to live in this
+// file. They keep their existing styling; only the record list above was redesigned.
 
 .activate-import-review {
   border: 1px solid rgba($electric-violet, 0.35);
@@ -405,8 +619,17 @@
   }
 }
 
-.domain-detail-records {
-  min-height: 2.125rem !important;
+.record {
+  &__type {
+    user-select: none;
+  }
+
+  &__value {
+    font-family: 'Roboto Mono', monospace;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+  }
 }
 
 body.bob-theme-dark {
@@ -424,6 +647,7 @@ body.bob-theme-dark {
 
 // The submit confirmation. Three choices, ordered from "leave it alone" to "do the most",
 // with the reversible one first and the one that touches the chain last.
+
 .records-table__unsaved-message {
   margin: 0 0 1rem;
   font-size: var(--fns-text-md, 14px);
@@ -486,21 +710,6 @@ body.bob-theme-dark {
   }
 }
 
-.record {
-  &__type {
-    user-select: none;
-  }
-  // pre-wrap, not pre: a record keeps its spacing but is allowed to break. `pre` held every
-  // value on one line, which is what pushed the table wider than its panel and left long
-  // TXT and DS values unreadable.
-  &__value {
-    font-family: "Roboto Mono", monospace !important;
-    white-space: pre-wrap !important;
-    overflow-wrap: anywhere;
-    word-break: break-word;
-  }
-}
-
 .shakex-listing-form {
   margin-top: 1.5rem; padding: 1rem; border: 1px solid $manatee-gray; border-radius: .4rem;
   label { display: block; margin: .6rem 0; }
@@ -532,12 +741,4 @@ body.bob-theme-dark .activate-import-review--shakex {
 .activate-import-review--shakex .activate-import-review__header > span {
   flex-shrink: 0;
   white-space: nowrap;
-}
-
-.records-table--shakex {
-  .table__header {
-    height: auto;
-    min-height: 1.8rem;
-    padding: .4rem 0;
-  }
 }

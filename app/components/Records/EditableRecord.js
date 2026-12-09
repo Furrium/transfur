@@ -1,12 +1,18 @@
 import React, { Component } from 'react';
 import PropTypes from 'prop-types';
 import deepEqual from 'deep-equal';
-import { TableItem, TableRow } from '../Table';
 import { DROPDOWN_TYPES } from '../../ducks/names';
 import { deserializeRecord, serializeRecord, validate } from '../../utils/recordHelpers';
-import Dropdown from '../Dropdown';
 import { I18nContext } from '../../utils/i18n';
+import { recordTypeModifier } from './recordType';
 
+// One record. The row is a real table row in both states, so the columns line up whether it
+// is being read or edited; the earlier version swapped in a different structure while
+// editing and the fields drifted away from the headers.
+//
+// The type is a native select rather than the app's dropdown: this table scrolls, and an
+// absolutely positioned menu inside a scroll container is clipped by it. A native select
+// opens above the page and cannot be trapped.
 class EditableRecord extends Component {
   static contextType = I18nContext;
 
@@ -24,6 +30,18 @@ class EditableRecord extends Component {
     registerPending: PropTypes.func,
   };
 
+  constructor(props) {
+    super(props);
+    const {type} = props.record || {};
+    const currentTypeIndex = DROPDOWN_TYPES.findIndex(d => d.label === type);
+    this.state = {
+      isEditing: false,
+      value: serializeRecord(props.record),
+      errorMessage: '',
+      currentTypeIndex: Math.max(currentTypeIndex, 0),
+    };
+  }
+
   componentDidMount() {
     this.syncPending();
   }
@@ -31,6 +49,25 @@ class EditableRecord extends Component {
   componentWillUnmount() {
     if (this.props.registerPending) {
       this.props.registerPending(this.props.pendingId, null);
+    }
+  }
+
+  componentDidUpdate(prevProps, prevState) {
+    const {type} = this.props.record || {};
+    const currentTypeIndex = DROPDOWN_TYPES.findIndex(d => d.label === type);
+
+    if (!deepEqual(this.props.record, prevProps.record)) {
+      this.setState({
+        isEditing: false,
+        value: serializeRecord(this.props.record),
+        errorMessage: '',
+        currentTypeIndex: Math.max(currentTypeIndex, 0),
+      });
+      return;
+    }
+
+    if (this.state.isEditing !== prevState.isEditing) {
+      this.syncPending();
     }
   }
 
@@ -70,37 +107,6 @@ class EditableRecord extends Component {
       : null);
   };
 
-  constructor(props) {
-    super(props);
-    const {type} = props.record || {};
-    const currentTypeIndex = DROPDOWN_TYPES.findIndex(d => d.label === type);
-    this.state = {
-      isEditing: false,
-      value: serializeRecord(props.record),
-      errorMessage: '',
-      currentTypeIndex: Math.max(currentTypeIndex, 0),
-    };
-  }
-
-  componentDidUpdate(prevProps, prevState) {
-    const {type} = this.props.record || {};
-    const currentTypeIndex = DROPDOWN_TYPES.findIndex(d => d.label === type);
-
-    if (!deepEqual(this.props.record, prevProps.record)) {
-      this.setState({
-        isEditing: false,
-        value: serializeRecord(this.props.record),
-        errorMessage: '',
-        currentTypeIndex: Math.max(currentTypeIndex, 0),
-      });
-      return;
-    }
-
-    if (this.state.isEditing !== prevState.isEditing) {
-      this.syncPending();
-    }
-  }
-
   cancel = () => {
     const {type} = this.props.record || {};
     const currentTypeIndex = DROPDOWN_TYPES.findIndex(d => d.label === type);
@@ -135,102 +141,104 @@ class EditableRecord extends Component {
       : this.renderRow();
   }
 
-  renderTypeDropdown() {
+  renderTypeSelect() {
     return (
-      <TableItem className="records-table__create-record__record-type-dropdown">
-        <Dropdown
-          currentIndex={this.state.currentTypeIndex}
-          onChange={i => this.setState({currentTypeIndex: i, errorMessage: ''})}
-          items={DROPDOWN_TYPES}
-          disabled={this.props.disabled}
-        />
-      </TableItem>
-    );
-  }
-
-  renderInput(name) {
-    return (
-      <TableItem>
-        <input
-          type="text"
-          value={this.state[name]}
-          onChange={e => this.setState({
-            [name]: e.target.value,
-            errorMessage: '',
-          })}
-          disabled={this.props.disabled}
-        />
-      </TableItem>
+      <select
+        className="records__select"
+        value={this.state.currentTypeIndex}
+        disabled={this.props.disabled}
+        onChange={e => this.setState({currentTypeIndex: Number(e.target.value), errorMessage: ''})}
+      >
+        {DROPDOWN_TYPES.map((item, i) => (
+          <option key={item.label} value={i}>{item.label}</option>
+        ))}
+      </select>
     );
   }
 
   renderEditableRow() {
     const {className = ''} = this.props;
     const {t} = this.context;
+
     return (
-      <TableRow className={`records-table__create-record ${className}`}>
-        <div className="records-table__create-record__error-message">
-          {this.state.errorMessage}
-        </div>
-        <div className="records-table__create-record__inputs">
-          {this.renderTypeDropdown()}
-          {this.renderInput('value')}
-          <TableItem>
-            <div className="records-table__actions">
-              {
-                !this.props.disabled && (
-                  <>
-                    <button
-                      type="button"
-                      className="records-table__actions__accept"
-                      aria-label={t('save')}
-                      title={t('save')}
-                      disabled={Boolean(this.state.errorMessage)}
-                      onClick={this.editRecord}
-                    />
-                    <button
-                      type="button"
-                      className="records-table__actions__cancel"
-                      aria-label={t('cancel')}
-                      title={t('cancel')}
-                      onClick={this.cancel}
-                    />
-                  </>
-                )
-              }
-            </div>
-          </TableItem>
-        </div>
-      </TableRow>
+      <tr className={`records__row records__row--editing ${className}`}>
+        <td className="records__cell records__cell--type">
+          {this.renderTypeSelect()}
+        </td>
+        <td className="records__cell records__cell--value">
+          <input
+            type="text"
+            className="records__input"
+            value={this.state.value}
+            disabled={this.props.disabled}
+            onChange={e => this.setState({value: e.target.value, errorMessage: ''})}
+            onKeyDown={e => {
+              if (e.key === 'Enter') this.editRecord();
+              if (e.key === 'Escape') this.cancel();
+            }}
+          />
+          {this.state.errorMessage
+            ? <div className="records__error">{this.state.errorMessage}</div>
+            : null}
+        </td>
+        <td className="records__cell records__cell--actions">
+          <div className="records__actions">
+            <button
+              type="button"
+              className="records__icon records__icon--accept"
+              aria-label={t('save')}
+              title={t('save')}
+              disabled={Boolean(this.state.errorMessage)}
+              onClick={this.editRecord}
+            />
+            <button
+              type="button"
+              className="records__icon records__icon--cancel"
+              aria-label={t('cancel')}
+              title={t('cancel')}
+              onClick={this.cancel}
+            />
+          </div>
+        </td>
+      </tr>
     );
   }
 
   renderRow() {
     const {className = ''} = this.props;
     const {t} = this.context;
+    const {type} = this.props.record || {};
+    // The parent marks a row it has changed - staged but not yet submitted - so the draft is
+    // visible in the list rather than only in the button state.
+    const isEdited = className.indexOf('edited-record') !== -1;
 
-    // These were divs with an onClick, so the only way to edit or delete a record was to
-    // hit a pair of 16px icons with the pointer - they could not be tabbed to, announced,
-    // or triggered from the keyboard at all.
     return (
-      <TableRow className={className}>
-        <TableItem className="record__type">{DROPDOWN_TYPES[this.state.currentTypeIndex].label}</TableItem>
-        <TableItem className="record__value">{this.state.value}</TableItem>
-        <TableItem>
-          <div className="records-table__actions">
+      <tr className={`records__row${isEdited ? ' records__row--edited' : ''}`}>
+        <td className="records__cell records__cell--type">
+          <span className={`records__type records__type--${recordTypeModifier(type)}`}>
+            {type}
+          </span>
+        </td>
+        <td className="records__cell records__cell--value">
+          <span className="record__value records__value" title={this.state.value}>
+            {this.state.value}
+          </span>
+        </td>
+        <td className="records__cell records__cell--actions">
+          <div className="records__actions">
             {
               !this.props.disabled && (
                 <>
                   <button
                     type="button"
-                    className="records-table__actions__edit"
+                    className="records__icon records__icon--edit"
                     aria-label={t('edit')}
                     title={t('edit')}
                     onClick={() => this.setState({isEditing: true})}
                   />
                   <button
                     type="button"
-                    className="records-table__actions__remove"
+                    className="records__icon records__icon--remove"
                     aria-label={t('remove')}
                     title={t('remove')}
                     onClick={this.props.onRemove}
@@ -239,8 +247,8 @@ class EditableRecord extends Component {
               )
             }
           </div>
-        </TableItem>
-      </TableRow>
+        </td>
+      </tr>
     );
   }
 }
