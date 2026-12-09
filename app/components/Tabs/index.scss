@@ -1,0 +1,69 @@
+@import '../../variables';
+
+// Underlined tabs rather than filled ones: a detail page already has a heavy card around its
+// content, and a row of filled buttons above it competes with the primary action in the page
+// header. The underline also survives a narrow window, where filled pills would wrap.
+.tabs {
+  display: flex;
+  align-items: stretch;
+  gap: 0.25rem;
+  border-bottom: 1px solid var(--fns-border, #e2e2e2);
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+.tabs__tab {
+  flex: 0 0 auto;
+  position: relative;
+  padding: 0.7rem 0.9rem;
+  border: 0;
+  background: transparent;
+  color: var(--fns-text-muted, #909095);
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color var(--fns-motion-fast, 140ms) var(--fns-motion-ease-out, ease-out);
+
+  // The indicator is drawn on the tab so it sits exactly under the label, and it is animated
+  // by fading in rather than sliding, because a sliding indicator would need the bar's
+  // geometry and this bar can scroll.
+  &::after {
+    content: '';
+    position: absolute;
+    left: 0.5rem;
+    right: 0.5rem;
+    bottom: -1px;
+    height: 2px;
+    border-radius: 2px 2px 0 0;
+    background-color: var(--fns-brand, #00a97e);
+    opacity: 0;
+    transition: opacity var(--fns-motion-fast, 140ms) var(--fns-motion-ease-out, ease-out);
+  }
+
+  &:hover {
+    color: var(--fns-text, #16161a);
+  }
+
+  &:focus-visible {
+    outline: none;
+    color: var(--fns-text, #16161a);
+    box-shadow: var(--fns-focus-ring, 0 0 0 3px rgb(92 255 208 / 0.35));
+    border-radius: var(--fns-radius-sm, 0.25rem);
+  }
+
+  &--active {
+    color: var(--fns-text, #16161a);
+    font-weight: 600;
+
+    &::after {
+      opacity: 1;
+    }
+  }
+}

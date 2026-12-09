@@ -9,7 +9,7 @@ const fixture = require('../../../utils/tests/fixtures/activate-proposal-v1-addr
 
 test('Selling options require explicit selection and only navigate or reveal a draft form', t => {
   const paths = [];
-  const subject = makeRecords({sellingOptions: true, domain: {isOwner: true, info: {registered: true}}, history: {push: path => paths.push(path)}});
+  const subject = makeRecords({domain: {isOwner: true, info: {registered: true}}, history: {push: path => paths.push(path)}});
   const {component} = subject;
   t.equal(component.state.saleProvider, null, 'no provider selected by default');
   component.chooseSale('shakex');
@@ -50,14 +50,34 @@ test('Selling options deny ineligible names and preserve dirty drafts', t => {
   t.end();
 });
 
-test('Records controls precede selling in DOM order without changing the draft', t => {
-  const {component, sendCalls} = makeRecords({sellingOptions: true, domain: {isOwner: true, info: {registered: true}}});
-  const before = component.state.updatedResource;
-  const panels = component.render().props.children;
-  t.equal(panels[0].props.title, component.context.t('records'));
-  t.equal(panels[1].props.title, component.context.t('sellNameTitle'));
-  t.equal(component.state.updatedResource, before);
-  t.equal(sendCalls(), 0);
+test('the page shows one section at a time without losing the records draft', t => {
+  // Records and the selling panel are two tabs of one page. They share this component because
+  // the selling panel has to know whether the records have an unsaved draft, so the page
+  // changes which half is drawn rather than mounting a second instance.
+  const {component, sendCalls} = makeRecords({
+    visibleSection: 'records',
+    domain: {isOwner: true, info: {registered: true}},
+  });
+  const draft = component.state.updatedResource;
+
+  t.equal(component.render().props.className, 'records', 'the records are shown first');
+
+  component.props.visibleSection = 'selling';
+  t.equal(component.render().props.className, 'records__selling', 'the selling panel is its own section');
+  t.equal(component.state.updatedResource, draft, 'switching tabs does not touch the draft');
+  t.equal(sendCalls(), 0, 'and sends nothing');
+
+  component.props.visibleSection = 'none';
+  t.equal(component.render(), null, 'nothing is drawn behind another tab');
+
+  component.props.visibleSection = 'records';
+  t.equal(component.state.updatedResource, draft, 'coming back finds the draft still there');
+  t.end();
+});
+
+test('selling is not offered for a name this wallet does not own', t => {
+  const {component} = makeRecords({visibleSection: 'selling', domain: {isOwner: false}});
+  t.equal(component.render(), null, 'no selling panel without ownership');
   t.end();
 });
 

@@ -1,4 +1,4 @@
-import React, {useEffect, useMemo, useRef, useState} from 'react';
+import React, {useContext, useEffect, useMemo, useRef, useState} from 'react';
 import {useStore} from 'react-redux';
 import {AuctionBasket} from '../../pages/AuctionBasket';
 import {sendBidMany, sendRegisterAll} from '../../ducks/names';
@@ -10,6 +10,8 @@ import {makeClient} from '../ipc/ipc';
 import ListingForm from '../../addons/shakex/ListingForm';
 import ShakeX from '../../addons/shakex';
 import {Records} from '../../components/Records';
+import Tabs from '../../components/Tabs';
+import {I18nContext} from '../../utils/i18n';
 import {buildSaleReview} from '../../addons/shakex/records';
 import {Resource} from 'hsd/lib/dns/resource';
 import {FIXED_RESOURCE} from './data';
@@ -36,6 +38,11 @@ export default function InteractiveFixture() {
   const [basketClears, setBasketClears] = useState(0);
   const [saleRoute, setSaleRoute] = useState('');
   const [blockedWrites, setBlockedWrites] = useState(0);
+  // The domain page shows one section at a time now, so the fixture has to pick a section the
+  // same way the page does; there is no longer a stacked layout to fall back on.
+  const [domainSection, setDomainSection] = useState('records');
+  const i18n = useContext(I18nContext);
+  const translate = i18n && i18n.t ? i18n.t : key => key;
   const appliedWallet = useRef(null);
   const appliedStep = useRef(-1);
   const applyFixture = value => {
@@ -121,10 +128,13 @@ export default function InteractiveFixture() {
     {review && <pre data-testid="acceptance-resource-review">{JSON.stringify(review,null,2)}</pre>}
     <ShakeX />
     {fixture.plan.fixtureType === 'owned-name-sell' && <div className="my-domain">
+      <Tabs idPrefix="fixture-domain" label="Domain sections" active={domainSection}
+        tabs={[{id: 'records', label: translate('records')}, {id: 'selling', label: translate('sellNameTitle')}]}
+        onChange={setDomainSection} />
       <Records name="fixture-owned" network="regtest" walletId={fixture.walletId}
         walletGeneration={store.getState().wallet.requestGeneration}
         domain={{isOwner: true, info: {registered: true}}} resource={FIXED_RESOURCE}
-        currentHeight={1000} editable sellingOptions transferring={false} deeplinkParams={{}}
+        currentHeight={1000} editable visibleSection={domainSection} transferring={false} deeplinkParams={{}}
         showSuccess={() => {}} sendUpdate={() => {setBlockedWrites(count => count + 1); throw new Error('Acceptance DNS write blocked.');}}
         clearDeeplinkParams={() => {}} loadCanonicalNameInfo={async () => ({info: {data: '00'}})}
         refreshCanonicalNameInfo={async () => ({info: {data: '00'}})}

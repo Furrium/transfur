@@ -65,6 +65,18 @@
     }
   }
 
+  // The tab bar spans the page; the panel below it is where one section at a time lands.
+  &__panel {
+    position: relative;
+    padding-top: 1.25rem;
+  }
+
+  &__panel-empty {
+    padding: 1.5rem 0;
+    font-size: .85rem;
+    color: var(--fns-text-muted, #909095);
+  }
+
   &__info-panel {
     .collapsible {
       &__header {

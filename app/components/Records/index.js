@@ -20,7 +20,6 @@ import {deserializeRecord, serializeRecord} from '../../utils/recordHelpers';
 import {I18nContext} from "../../utils/i18n";
 import fs from 'fs';
 import ListingForm from '../../addons/shakex/ListingForm';
-import Collapsible from '../Collapsible';
 import MiniModal from '../Modal/MiniModal';
 import {LISTING_STATUS} from '../../constants/exchange';
 import {buildSaleReview} from '../../addons/shakex/records';
@@ -45,6 +44,10 @@ function makeDefaultResource() {
 
 export class Records extends Component {
   static contextType = I18nContext;
+
+  static defaultProps = {
+    visibleSection: 'records',
+  };
 
   mounted = false;
   operations = {};
@@ -96,6 +99,10 @@ export class Records extends Component {
     clearDeeplinkParams: PropTypes.func.isRequired,
     transferring: PropTypes.bool.isRequired,
     editable: PropTypes.bool,
+    // Which half of the records page is on screen: the records themselves, the selling panel,
+    // or nothing while another tab is shown. Both halves stay in one instance because the
+    // selling panel must be able to see whether the records have an unsaved draft.
+    visibleSection: PropTypes.oneOf(['records', 'selling', 'none']),
     network: PropTypes.string.isRequired,
     loadCanonicalNameInfo: PropTypes.func.isRequired,
     refreshCanonicalNameInfo: PropTypes.func.isRequired,
@@ -741,6 +748,19 @@ export class Records extends Component {
 
   render() {
     const {t} = this.context;
+
+    // The records and the selling panel are two sections of one page, but they share this
+    // component's draft state, so the page switches which half is drawn instead of mounting
+    // two instances that would each think the draft was empty.
+    if (this.props.visibleSection === 'none') {
+      return null;
+    }
+
+    if (this.props.visibleSection === 'selling') {
+      return this.props.domain && this.props.domain.isOwner
+        ? <div className="records__selling">{this.renderSellingOptions()}</div>
+        : null;
+    }
     const {
       editable,
       pendingData,
@@ -808,15 +828,7 @@ export class Records extends Component {
         {this.renderSubmitConfirmation()}
       </div>
     );
-    if (!this.props.sellingOptions) return records;
-    return <div>
-      <Collapsible className="my-domain__info-panel" title={t('records')} overflowY={false}>
-        {records}
-      </Collapsible>
-      {editable && domain.isOwner && <Collapsible className="my-domain__info-panel" title={t('sellNameTitle')} overflowY={false}>
-        {this.renderSellingOptions()}
-      </Collapsible>}
-    </div>;
+    return records;
   }
 
   saleDisabled = () => !this.props.domain?.isOwner || !this.props.domain?.info?.registered ||

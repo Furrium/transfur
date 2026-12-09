@@ -451,6 +451,10 @@ test('actual owned-name Records chooser keeps Shakedex and ShakeX separate witho
   global.fetch=()=>assert.fail('No marketplace HTTP in owned-name chooser fixture');
   const root=await mount();
   try{
+    // Selling is its own tab on the domain page now, so the panel is not in the DOM until the
+    // tab is selected. Navigate to it the way a person would instead of assuming the sections
+    // are all stacked.
+    await click(t('sellNameTitle'));
     assert.equal(document.querySelectorAll('.name-selling__options button').length,2);
     await click(t('sellNameShakedexAction'));
     const route=JSON.parse(document.querySelector('[data-testid="acceptance-sell-state"]').textContent);

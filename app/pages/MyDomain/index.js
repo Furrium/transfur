@@ -6,7 +6,7 @@ import PropTypes from 'prop-types';
 import moment from 'moment';
 import * as names from '../../ducks/names';
 import './my-domain.scss';
-import Collapsible from '../../components/Collapsible';
+import Tabs from '../../components/Tabs';
 import DomainDetails from './DomainDetails';
 import Records from '../../components/Records';
 import BidHistory from '../Auction/BidHistory';
@@ -40,7 +40,12 @@ export class MyDomain extends Component {
   state = {
     canonicalLoading: true,
     canonicalError: '',
+    // The records are what a domain page is opened for, and they were the one section that
+    // was always expanded before, so they stay the destination.
+    activeTab: 'records',
   };
+
+  selectTab = activeTab => this.setState({activeTab});
 
   async componentDidMount() {
     await this.refreshNameInfo();
@@ -151,6 +156,19 @@ export class MyDomain extends Component {
     const {name, history, domain = {}} = this.props;
     const {t} = this.context;
 
+    const tabs = [
+      {id: 'details', label: t('domainDetails')},
+      {id: 'records', label: t('records')},
+      {id: 'selling', label: t('sellNameTitle')},
+      {id: 'bids', label: t('bidsTitle')},
+      ...(domain.isOwner ? [{id: 'transfer', label: t('transfer')}] : []),
+    ];
+    // A name can stop being owned while its page is open, which drops the transfer tab. Fall
+    // back to the records rather than leaving a selected tab that no longer exists.
+    const activeTab = tabs.some(tab => tab.id === this.state.activeTab)
+      ? this.state.activeTab
+      : 'records';
+
     const viewOnExplorer = () => {
       shell.openExternal(this.props.explorer.name.replace('%s', this.props.domain.name))
     }
@@ -175,20 +193,20 @@ export class MyDomain extends Component {
           </div>
           {this.renderRegisterOrRenewal()}
         </div>
-        <Collapsible className="my-domain__info-panel" title={t('domainDetails')} defaultCollapsed>
-          <DomainDetails name={name} />
-        </Collapsible>
-          <Records
-            name={name}
-            transferring={!!domain.info && domain.info.transfer !== 0}
-            canonicalLoading={this.state.canonicalLoading}
-            canonicalError={this.state.canonicalError}
-            refreshCanonicalNameInfo={this.refreshNameInfo}
-            editable
-            sellingOptions
-          />
-        <Collapsible className="my-domain__info-panel" title={t('bidsTitle')} defaultCollapsed>
-          {
+        <Tabs
+          idPrefix="my-domain"
+          label={formatName(name)}
+          tabs={tabs}
+          active={activeTab}
+          onChange={this.selectTab}
+        />
+        <div
+          className="my-domain__panel"
+          role="tabpanel"
+          aria-labelledby={`my-domain-tab-${activeTab}`}
+        >
+          {activeTab === 'details' ? <DomainDetails name={name} /> : null}
+          {activeTab === 'bids' ? (
             this.props.domain
               ? (
                 <BidHistory
@@ -196,16 +214,25 @@ export class MyDomain extends Component {
                   reveals={domain.reveals || []}
                 />
               )
-              : t('loading')
-          }
-        </Collapsible>
-        {
-          domain.isOwner && (
-            <Collapsible className="my-domain__info-panel" title={t('transfer')} defaultCollapsed>
-              <TransferDetails name={name} />
-            </Collapsible>
-          )
-        }
+              : <div className="my-domain__panel-empty">{t('loading')}</div>
+          ) : null}
+          {activeTab === 'transfer' && domain.isOwner ? <TransferDetails name={name} /> : null}
+          {/* Records stays mounted whichever tab is showing: the selling panel reads its
+              unsaved draft, so both halves have to be one instance and one state. */}
+          <Records
+            name={name}
+            transferring={!!domain.info && domain.info.transfer !== 0}
+            canonicalLoading={this.state.canonicalLoading}
+            canonicalError={this.state.canonicalError}
+            refreshCanonicalNameInfo={this.refreshNameInfo}
+            editable
+            visibleSection={
+              activeTab === 'records' ? 'records'
+                : activeTab === 'selling' ? 'selling'
+                  : 'none'
+            }
+          />
+        </div>
       </div>
     );
   }

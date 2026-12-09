@@ -398,6 +398,12 @@ body.bob-theme-dark .records__type {
 }
 
 // ---- add a record ---------------------------------------------------------------
+// The selling panel is its own section of the page now, so it carries no card of its own and
+// simply takes the panel's width.
+.records__selling {
+  padding-bottom: 0.5rem;
+}
+
 .records__add {
   padding: 0.9rem 1.1rem 1rem;
   border-top: 1px solid var(--fns-border, #e2e2e2);
