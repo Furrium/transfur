@@ -1,23 +1,65 @@
 @import '../../variables';
 
+// The shared search field.
+//
+// It used to take a light box from %box-input-secondary and then have its background replaced
+// by the dark-theme patch in global.scss, which painted both the wrapper and the input inside
+// it with the page canvas colour. Canvas is darker than the surface a card sits on, so the
+// field read as a black bar drawn inside the panel instead of a place to type.
+//
+// The field owns its look now: a sunken surface, a hairline border that brightens on focus,
+// and an input that is transparent so the wrapper is the only thing painting a background.
 .bid-search-input {
-  @extend %box-input-secondary;
   @extend %row-nowrap;
 
-  padding: .25rem .5rem;
+  align-items: center;
+  gap: 0.375rem;
+  box-sizing: border-box;
+  padding: 0.3rem 0.6rem;
+  // A tint of the text colour rather than a named surface token. Every surface token is an
+  // absolute colour, so one of the two themes would have been wrong: the dark sunken surface
+  // is darker than the canvas and would have drawn the same black slab this replaces. A tint
+  // recesses the field against whatever it sits on in both themes.
+  background-color: rgb(var(--fns-text-rgb, 22 22 26) / 0.05);
+  border: 1px solid var(--fns-border, #e2e2e2);
+  border-radius: var(--fns-radius-pill, 999px);
+  transition:
+    border-color var(--fns-motion-fast, 140ms) var(--fns-motion-ease-out, ease),
+    background-color var(--fns-motion-fast, 140ms) var(--fns-motion-ease-out, ease);
+
+  &:hover {
+    background-color: rgb(var(--fns-text-rgb, 22 22 26) / 0.07);
+  }
+
+  &:focus-within {
+    border-color: var(--fns-brand, #00a97e);
+    background-color: rgb(var(--fns-text-rgb, 22 22 26) / 0.08);
+  }
 
   &__icon {
+    flex: 0 0 auto;
     background-image: url('../../assets/images/search.svg');
-    height: 1.25rem;
-    width: 1.25rem;
+    height: 1rem;
+    width: 1rem;
     background-size: contain;
     background-repeat: no-repeat;
-    transition: 200ms ease-in-out;
-    margin-right: .25rem;
+    opacity: 0.55;
   }
 
   &__input {
+    flex: 1 1 auto;
+    min-width: 0;
     width: 100%;
-    font-size: .75rem !important;
+    padding: 0;
+    font: inherit;
+    font-size: 0.78rem;
+    color: var(--fns-text, #16161a);
+    background-color: transparent;
+    border: 0;
+    outline: none;
+
+    &::placeholder {
+      color: var(--fns-text-muted, #909095);
+    }
   }
 }

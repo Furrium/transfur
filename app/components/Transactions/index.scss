@@ -292,11 +292,9 @@
   &__search {
     margin-right: 1rem;
     flex: 1 1 auto;
-    background-color: $white !important;
-
-    input {
-      background-color: $white !important;
-    }
+    // No background here and no !important: the field paints its own surface from the theme
+    // tokens. A hard white made this one search box white on a dark page, and outranked the
+    // component that knows what it should look like.
   }
 
   &__sort-by {
