@@ -5,6 +5,7 @@ import {mount} from 'enzyme';
 import {Provider} from 'react-redux';
 import {Records} from '../../../components/Records';
 import EditableRecord from '../../../components/Records/EditableRecord';
+import {DROPDOWN_TYPES} from '../../../ducks/names';
 
 const fixture = require('../../../utils/tests/fixtures/activate-proposal-v1-addresses.json');
 
@@ -783,5 +784,72 @@ test('closing a row that the page is holding open also drops it from the selecti
 
   t.deepEqual(deselected, [[3, false]], 'the row asks to be deselected');
   t.equal(component.state.isEditing, false, 'and closes');
+  t.end();
+});
+
+test('committing a row releases its pending registration', t => {
+  // The reported bug: with every row applied, pressing submit still asked "you have N unsaved
+  // records". A commit closes the row and changes the record in one update, and the record
+  // branch returned before the step that unregisters the row, so the card kept counting it.
+  const nsIndex = DROPDOWN_TYPES.findIndex(type => type.label === 'NS');
+  t.ok(nsIndex >= 0, 'NS is one of the record types');
+
+  const calls = [];
+  const component = new EditableRecord({
+    record: {type: 'NS', ns: 'old.example.'},
+    onEdit: async () => {},
+    onRemove: () => {},
+    registerPending: (id, entry) => calls.push(entry ? 'register' : 'release'),
+    pendingId: 'row-0',
+    index: 0,
+    disabled: false,
+  });
+  component.context = {t: key => key};
+  component.setState = update => {
+    const value = typeof update === 'function' ? update(component.state, component.props) : update;
+    component.state = {...component.state, ...value};
+  };
+  component.state = {
+    ...component.state,
+    isEditing: true,
+    currentTypeIndex: nsIndex,
+    values: {ns: 'new.example.'},
+  };
+  calls.length = 0;
+
+  const record = component.commit();
+  t.equal(record.ns, 'new.example.', 'the row produced the edited record');
+
+  // The parent re-renders the row with the new record; both changes arrive in one pass.
+  component.props = {...component.props, record};
+  component.componentDidUpdate({record: {type: 'NS', ns: 'old.example.'}}, {isEditing: true});
+
+  t.deepEqual(calls, ['release'], 'the row asks to be forgotten now that it is no longer editing');
+  t.end();
+});
+
+test('cancelling a row releases its registration too', t => {
+  const calls = [];
+  const component = new EditableRecord({
+    record: {type: 'NS', ns: 'old.example.'},
+    onEdit: async () => {},
+    onRemove: () => {},
+    registerPending: (id, entry) => calls.push(entry ? 'register' : 'release'),
+    pendingId: 'row-0',
+    index: 0,
+    disabled: false,
+  });
+  component.context = {t: key => key};
+  component.setState = update => {
+    const value = typeof update === 'function' ? update(component.state, component.props) : update;
+    component.state = {...component.state, ...value};
+  };
+  component.state = {...component.state, isEditing: true};
+  calls.length = 0;
+
+  component.cancel();
+  component.componentDidUpdate({}, {isEditing: true});
+
+  t.deepEqual(calls, ['release'], 'cancelling also stops counting the row as unsaved');
   t.end();
 });

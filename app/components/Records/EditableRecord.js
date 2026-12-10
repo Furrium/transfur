@@ -85,6 +85,14 @@ class EditableRecord extends Component {
       return;
     }
 
+    // This has to come before the record check. Committing a row changes the record and closes
+    // the row in the same update, so the record branch used to return first and the pending
+    // registration was never released - which left the card believing a row was still unsaved,
+    // long after everything had been applied.
+    if (this.state.isEditing !== prevState.isEditing) {
+      this.syncPending();
+    }
+
     if (!deepEqual(this.props.record, prevProps.record)) {
       this.setState({
         isEditing: false,
@@ -92,11 +100,6 @@ class EditableRecord extends Component {
         errorMessage: '',
         currentTypeIndex: Math.max(currentTypeIndex, 0),
       });
-      return;
-    }
-
-    if (this.state.isEditing !== prevState.isEditing) {
-      this.syncPending();
     }
   }
 
