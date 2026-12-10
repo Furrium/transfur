@@ -464,6 +464,30 @@ body.bob-theme-dark .records__type {
     color: var(--fns-text-secondary, #4a4a52);
   }
 
+  // The one action that spends money on this card, so it is the one filled with the brand
+  // colour. It was a plain surface button, and with the disabled opacity applied it read as a
+  // black block on the dark bar rather than a button.
+  &--primary {
+    color: var(--fns-accent-contrast, #04211a);
+    background-color: var(--fns-brand, #00a97e);
+    border-color: var(--fns-brand, #00a97e);
+    font-weight: 600;
+
+    &:hover:not(:disabled) {
+      background-color: var(--fns-brand, #00a97e);
+      filter: brightness(1.06);
+    }
+
+    // Disabled keeps the shape but drops the fill, so "not available yet" reads differently
+    // from "this button is the primary action".
+    &:disabled {
+      color: var(--fns-text-muted, #909095);
+      background-color: rgb(var(--fns-text-rgb, 22 22 26) / 0.08);
+      border-color: transparent;
+      opacity: 1;
+    }
+  }
+
   &--danger {
     color: var(--fns-danger, #f85149);
     border-color: rgb(248 81 73 / 0.35);

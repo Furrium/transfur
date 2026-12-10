@@ -764,7 +764,7 @@ export class Records extends Component {
           </button>
           <button
             type="button"
-            className="records__bar-button"
+            className="records__bar-button records__bar-button--primary"
             disabled={(!this.hasChanged() && !this.state.pendingCount) || this.state.isUpdating || this.state.isImporting}
             onClick={this.onSubmitClick}
           >
