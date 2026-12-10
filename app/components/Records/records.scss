@@ -221,6 +221,74 @@ body.bob-theme-dark .records__type {
   color: var(--fns-text, #16161a);
 }
 
+// ---- selection --------------------------------------------------------------------
+// The checkbox column is narrow and left-aligned with the type column beside it, so the
+// records themselves stay where they were.
+.records__th--select,
+.records__cell--select {
+  width: 2.75rem;
+  padding-right: 0;
+}
+
+.records__checkbox {
+  width: 0.9rem;
+  height: 0.9rem;
+  margin: 0;
+  vertical-align: middle;
+  cursor: pointer;
+  accent-color: var(--fns-brand, #00a97e);
+
+  &:disabled {
+    opacity: 0.4;
+    cursor: default;
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--fns-focus-ring, 0 0 0 3px rgb(92 255 208 / 0.35));
+    border-radius: 2px;
+  }
+}
+
+// Sits between the section header and the table while something is selected, so the actions
+// are next to the rows they act on rather than down in the submit bar.
+.records__selection {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.55rem 1.1rem;
+  border-bottom: 1px solid var(--fns-border, #e2e2e2);
+  background-color: rgb(var(--fns-brand-rgb, 92 255 208) / 0.07);
+  flex-wrap: wrap;
+}
+
+.records__selection-count {
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: var(--fns-text, #16161a);
+  white-space: nowrap;
+}
+
+.records__selection-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.records__selection-actions--end {
+  justify-content: flex-end;
+  margin-top: 1rem;
+}
+
+.records__replace-help {
+  margin: 0 0 0.85rem;
+  font-size: 0.8rem;
+  line-height: 1.5;
+  color: var(--fns-text-muted, #909095);
+}
+
 .records__empty {
   padding: 2.5rem 1rem;
   text-align: center;
@@ -394,6 +462,15 @@ body.bob-theme-dark .records__type {
     border-color: transparent;
     background-color: transparent;
     color: var(--fns-text-secondary, #4a4a52);
+  }
+
+  &--danger {
+    color: var(--fns-danger, #f85149);
+    border-color: rgb(248 81 73 / 0.35);
+
+    &:hover:not(:disabled) {
+      background-color: rgb(248 81 73 / 0.10);
+    }
   }
 }
 

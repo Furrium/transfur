@@ -33,6 +33,13 @@ class EditableRecord extends Component {
     pendingId: PropTypes.string,
     index: PropTypes.number,
     registerPending: PropTypes.func,
+    // Selection is owned by the page, not by the row: a row cannot know whether the others
+    // are selected, and the batch actions act on the set.
+    selected: PropTypes.bool,
+    onSelect: PropTypes.func,
+    // Set by the page when the selected rows are put into edit mode together. The row still
+    // owns its own editing state so a single pencil click keeps working.
+    forceEditing: PropTypes.bool,
   };
 
   constructor(props) {
@@ -60,6 +67,23 @@ class EditableRecord extends Component {
   componentDidUpdate(prevProps, prevState) {
     const {type} = this.props.record || {};
     const currentTypeIndex = DROPDOWN_TYPES.findIndex(d => d.label === type);
+
+    // The page can put a whole selection into edit mode, and take it back out again. Only the
+    // edges are acted on, so a row the user opened by hand is not closed by an unrelated
+    // re-render while forceEditing is already false.
+    if (this.props.forceEditing && !this.state.isEditing) {
+      this.setState({
+        isEditing: true,
+        values: valuesFromRecord(this.props.record),
+        errorMessage: '',
+      });
+      return;
+    }
+
+    if (!this.props.forceEditing && prevProps.forceEditing && this.state.isEditing) {
+      this.cancel();
+      return;
+    }
 
     if (!deepEqual(this.props.record, prevProps.record)) {
       this.setState({
@@ -97,6 +121,7 @@ class EditableRecord extends Component {
       throw new Error(errorMessage);
     }
 
+    this.leaveBatchIfHeld();
     this.setState({isEditing: false, errorMessage: ''});
     return record;
   };
@@ -113,7 +138,14 @@ class EditableRecord extends Component {
       : null);
   };
 
+  leaveBatchIfHeld = () => {
+    if (this.props.forceEditing && this.props.onSelect) {
+      this.props.onSelect(this.props.index, false);
+    }
+  };
+
   cancel = () => {
+    this.leaveBatchIfHeld();
     const {type} = this.props.record || {};
     const currentTypeIndex = DROPDOWN_TYPES.findIndex(d => d.label === type);
     this.setState({
@@ -160,6 +192,25 @@ class EditableRecord extends Component {
       : this.renderRow();
   }
 
+  renderSelectCell() {
+    const {type} = this.props.record || {};
+    const value = serializeRecord(this.props.record);
+
+    return (
+      <td className="records__cell records__cell--select">
+        <input
+          type="checkbox"
+          className="records__checkbox"
+          checked={Boolean(this.props.selected)}
+          disabled={this.props.disabled}
+          // A checkbox per row needs a name you can tell apart from its neighbours.
+          aria-label={`${type} ${value}`}
+          onChange={e => this.props.onSelect(this.props.index, e.target.checked)}
+        />
+      </td>
+    );
+  }
+
   renderTypeSelect() {
     return (
       <select
@@ -181,6 +232,7 @@ class EditableRecord extends Component {
 
     return (
       <tr className="records__row records__row--editing">
+        {this.renderSelectCell()}
         <td className="records__cell records__cell--type">
           {this.renderTypeSelect()}
         </td>
@@ -231,6 +283,7 @@ class EditableRecord extends Component {
 
     return (
       <tr className={`records__row${isEdited ? ' records__row--edited' : ''}`}>
+        {this.renderSelectCell()}
         <td className="records__cell records__cell--type">
           <span className={`records__type records__type--${recordTypeModifier(type)}`}>
             {type}

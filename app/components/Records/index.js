@@ -16,11 +16,12 @@ import { showSuccess } from '../../ducks/notifications';
 import { clientStub as aClientStub } from '../../background/analytics/client';
 import './records.scss';
 import {clearDeeplinkParams} from "../../ducks/app";
-import {deserializeRecord, serializeRecord} from '../../utils/recordHelpers';
+import {deserializeRecord, serializeRecord, validate} from '../../utils/recordHelpers';
 import {I18nContext} from "../../utils/i18n";
 import fs from 'fs';
 import ListingForm from '../../addons/shakex/ListingForm';
 import MiniModal from '../Modal/MiniModal';
+import {fieldsFor} from './recordFields';
 import {LISTING_STATUS} from '../../constants/exchange';
 import {buildSaleReview} from '../../addons/shakex/records';
 import nodeClient from '../../utils/nodeClient';
@@ -52,7 +53,21 @@ export class Records extends Component {
   mounted = false;
   operations = {};
 
-  componentDidMount() { this.mounted = true; }
+  componentDidMount() {
+    this.mounted = true;
+  }
+
+  // A partially selected list has to say so, and indeterminate is only settable on the element.
+  componentDidUpdate() {
+    const input = this.selectAllRef;
+
+    if (!input) {
+      return;
+    }
+
+    const count = (this.state.updatedResource.records || []).length;
+    input.indeterminate = this.state.selected.length > 0 && this.state.selected.length < count;
+  }
 
   componentWillUnmount() {
     this.mounted = false;
@@ -139,6 +154,11 @@ export class Records extends Component {
       // submit button has to know about even though they are not staged yet.
       pendingCount: 0,
       isConfirmingSubmit: false,
+      // Which records the batch actions act on, by their index in the draft. Indices are the
+      // only identity a draft has, so anything that shifts them clears the selection.
+      selected: [],
+      batchEditing: false,
+      replacing: null,
     };
     this.pendingCommits = new Map();
   }
@@ -157,6 +177,9 @@ export class Records extends Component {
         saleProvider: null,
         pendingCount: 0,
         isConfirmingSubmit: false,
+        selected: [],
+        batchEditing: false,
+        replacing: null,
         isRefreshingRecords: false,
         errorMessage: '',
         resourceName: props.name,
@@ -233,6 +256,148 @@ export class Records extends Component {
     }
   };
 
+  selectable = () => Boolean(this.props.editable);
+
+  toggleSelect = (index, checked) => this.setState(state => {
+    const selected = state.selected.filter(i => i !== index);
+    return {selected: checked ? [...selected, index].sort((a, b) => a - b) : selected};
+  });
+
+  toggleSelectAll = checked => {
+    const count = (this.state.updatedResource.records || []).length;
+    this.setState({selected: checked ? Array.from({length: count}, (_, i) => i) : []});
+  };
+
+  clearSelection = () => this.setState({selected: [], batchEditing: false, replacing: null});
+
+  // One click puts the whole selection into edit mode; each row keeps its own inputs and its
+  // own validation, and "apply all" stages them together.
+  startBatchEdit = () => {
+    if (!this.state.selected.length || this.state.pendingCount) {
+      return;
+    }
+
+    this.setState({batchEditing: true, errorMessage: ''});
+  };
+
+  // Removing rows renumbers the rest, and a row that is being edited registered its commit
+  // against the old numbering. Rather than let a stale index write to the wrong record, the
+  // batch actions are unavailable while anything is in progress.
+  deleteSelected = () => {
+    const {selected} = this.state;
+
+    if (!selected.length) {
+      return;
+    }
+
+    if (this.state.pendingCount) {
+      this.setState({errorMessage: this.tr('recordsStructuralWhileEditing')});
+      return;
+    }
+
+    const remove = new Set(selected);
+    const next = JSON.parse(JSON.stringify(this.state.updatedResource));
+    next.records = next.records.filter((record, i) => !remove.has(i));
+
+    this.setState({
+      updatedResource: next,
+      isDirty: true,
+      selected: [],
+      batchEditing: false,
+      errorMessage: '',
+    });
+  };
+
+  // The fields every selected record has in common. A field only one of them has cannot be
+  // set to one value across the set, so it is not offered.
+  replaceFieldOptions = () => {
+    const records = this.state.updatedResource.records || [];
+    const chosen = this.state.selected.map(i => records[i]).filter(Boolean);
+
+    if (!chosen.length) {
+      return [];
+    }
+
+    return fieldsFor(chosen[0].type)
+      .filter(field => chosen.every(record => fieldsFor(record.type).some(f => f.key === field.key)))
+      .map(field => ({
+        key: field.key,
+        label: this.tr(field.label),
+        numeric: Boolean(field.numeric),
+      }));
+  };
+
+  openReplace = () => {
+    const options = this.replaceFieldOptions();
+
+    if (!options.length || this.state.pendingCount) {
+      return;
+    }
+
+    this.setState({replacing: {fieldKey: options[0].key, value: '', errorMessage: ''}});
+  };
+
+  cancelReplace = () => this.setState({replacing: null});
+
+  applyReplace = () => {
+    const {replacing, selected} = this.state;
+
+    if (!replacing) {
+      return;
+    }
+
+    const options = this.replaceFieldOptions();
+    const option = options.find(entry => entry.key === replacing.fieldKey);
+    const raw = String(replacing.value || '').trim();
+
+    if (!option) {
+      this.setState({replacing: {...replacing, errorMessage: this.tr('recordsReplaceNoCommon')}});
+      return;
+    }
+
+    if (!raw) {
+      this.setState({replacing: {...replacing, errorMessage: this.tr('recordFieldRequired', option.label)}});
+      return;
+    }
+
+    if (option.numeric && !/^\d+$/.test(raw)) {
+      this.setState({replacing: {...replacing, errorMessage: this.tr('recordFieldWholeNumber', option.label)}});
+      return;
+    }
+
+    // Every candidate is validated before anything is written: a value that is fine for one
+    // record type can be wrong for another, and a half-applied batch would be worse than none.
+    const next = JSON.parse(JSON.stringify(this.state.updatedResource));
+    const value = option.numeric ? Number(raw) : raw;
+
+    for (const index of selected) {
+      const record = next.records[index];
+
+      if (!record) {
+        continue;
+      }
+
+      const candidate = {...record, [option.key]: value};
+      const error = validate(candidate, this.context.t);
+
+      if (error) {
+        this.setState({replacing: {...replacing, errorMessage: error}});
+        return;
+      }
+
+      next.records[index] = candidate;
+    }
+
+    this.setState({
+      updatedResource: next,
+      isDirty: true,
+      selected: [],
+      batchEditing: false,
+      replacing: null,
+      errorMessage: '',
+    });
+  };
+
   // The submit button used to be disabled until something was staged, so a half-typed row
   // left you with a dead button and no explanation. It is pressable whenever there is either
   // a staged change or something in progress, and the in-progress case asks first.
@@ -265,7 +430,10 @@ export class Records extends Component {
   // Applies every in-progress row, then sends one transaction. A row that fails validation
   // stops the whole thing: sending the rest would leave the user with a partially applied
   // update and no hint about which value was rejected.
-  submitAll = async () => {
+  // Applies every in-progress row to the draft and returns the result, or null when one of
+  // them was rejected. A row that fails validation stops the whole merge: applying the rest
+  // would leave a partially edited resource with no hint about which value was refused.
+  mergePending = async () => {
     const merged = JSON.parse(JSON.stringify(this.state.updatedResource));
     const additions = [];
     const failures = [];
@@ -287,11 +455,21 @@ export class Records extends Component {
     }
 
     if (failures.length) {
-      this.setState({isConfirmingSubmit: false, errorMessage: failures[0]});
-      return;
+      this.setState({errorMessage: failures[0]});
+      return null;
     }
 
     merged.records.push(...additions);
+    return merged;
+  };
+
+  submitAll = async () => {
+    const merged = await this.mergePending();
+
+    if (!merged) {
+      this.setState({isConfirmingSubmit: false});
+      return;
+    }
 
     // If the rows brought the resource back to what is already on chain, there is nothing to
     // send. Paying for a no-op update would be worse than the two-step this replaces.
@@ -300,12 +478,40 @@ export class Records extends Component {
         updatedResource: merged,
         isDirty: false,
         isConfirmingSubmit: false,
+        selected: [],
+        batchEditing: false,
       });
       return;
     }
 
-    this.setState({updatedResource: merged, isDirty: true, isConfirmingSubmit: false});
+    this.setState({
+      updatedResource: merged,
+      isDirty: true,
+      isConfirmingSubmit: false,
+      selected: [],
+      batchEditing: false,
+    });
     await this.sendUpdate(merged);
+  };
+
+  // Stages every in-progress row without sending anything. The rows were validated by the
+  // merge, so this only puts them in the draft and lets the user look at the result before
+  // paying for the single transaction that writes it.
+  applyAllPending = async () => {
+    const merged = await this.mergePending();
+
+    if (!merged) {
+      return;
+    }
+
+    const unchanged = deepEqual(this.props.resource || DEFAULT_RESOURCE, merged || DEFAULT_RESOURCE);
+    this.setState({
+      updatedResource: merged,
+      isDirty: !unchanged,
+      errorMessage: '',
+      selected: [],
+      batchEditing: false,
+    });
   };
 
   sendUpdate = async (resourceOverride) => {
@@ -375,6 +581,14 @@ export class Records extends Component {
   };
 
   onRemove = i => {
+    // Removing renumbers the rows after it, and a row that is being edited registered its
+    // commit against the old numbering. Refusing is better than letting that commit land on
+    // whichever record now holds the index.
+    if (this.state.pendingCount) {
+      this.setState({errorMessage: this.tr('recordsStructuralWhileEditing')});
+      return;
+    }
+
     const updatedResource = JSON.parse(JSON.stringify(this.state.updatedResource));
     updatedResource.records.splice(i, 1);
     this.setState({
@@ -492,6 +706,9 @@ export class Records extends Component {
             pendingId={`${this.props.name}-${i}`}
             index={i}
             registerPending={this.registerPending}
+            selected={this.state.selected.includes(i)}
+            onSelect={this.toggleSelect}
+            forceEditing={this.state.batchEditing && this.state.selected.includes(i)}
             disabled={!this.props.domain || !this.props.domain.isOwner || this.state.isImporting || this.state.importReview?.kind === 'shakex'}
           />
         );
@@ -555,6 +772,14 @@ export class Records extends Component {
           </button>
           <button
             type="button"
+            className="records__bar-button"
+            disabled={!this.state.pendingCount || this.state.isUpdating || this.state.isImporting}
+            onClick={this.applyAllPending}
+          >
+            {this.tr('recordsApplyPending')}
+          </button>
+          <button
+            type="button"
             className="records__bar-button records__bar-button--quiet"
             onClick={() => this.setState({
               updatedResource: cloneResource(this.props.resource) || makeDefaultResource(),
@@ -568,6 +793,133 @@ export class Records extends Component {
           </button>
         </div>
       </div>
+    );
+  }
+
+  renderSelectionBar() {
+    const {selected, pendingCount} = this.state;
+
+    if (!selected.length) {
+      return null;
+    }
+
+    const replaceOptions = this.replaceFieldOptions();
+    const busy = Boolean(pendingCount);
+
+    return (
+      <div className="records__selection">
+        <span className="records__selection-count">
+          {this.tr('recordsSelectedCount', selected.length)}
+        </span>
+        <div className="records__selection-actions">
+          <button
+            type="button"
+            className="records__bar-button"
+            disabled={busy}
+            onClick={this.startBatchEdit}
+          >
+            {this.tr('recordsEditSelected')}
+          </button>
+          <button
+            type="button"
+            className="records__bar-button"
+            disabled={busy || !replaceOptions.length}
+            title={replaceOptions.length ? undefined : this.tr('recordsReplaceNoCommon')}
+            onClick={this.openReplace}
+          >
+            {this.tr('recordsReplaceField')}
+          </button>
+          <button
+            type="button"
+            className="records__bar-button records__bar-button--danger"
+            disabled={busy}
+            onClick={this.deleteSelected}
+          >
+            {this.tr('recordsDeleteSelected', selected.length)}
+          </button>
+          <button
+            type="button"
+            className="records__bar-button records__bar-button--quiet"
+            onClick={this.clearSelection}
+          >
+            {this.tr('recordsClearSelection')}
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  renderReplaceModal() {
+    const {replacing} = this.state;
+
+    if (!replacing) {
+      return null;
+    }
+
+    const options = this.replaceFieldOptions();
+    const option = options.find(entry => entry.key === replacing.fieldKey) || options[0];
+
+    return (
+      <MiniModal
+        title={this.tr('recordsReplaceTitle')}
+        onClose={this.cancelReplace}
+        closeRoute={null}
+      >
+        <p className="records__replace-help">
+          {this.tr('recordsReplaceHelp', this.state.selected.length)}
+        </p>
+        <div className="records__add-row">
+          {options.length > 1 ? (
+            <label className="records__field records__field--type">
+              <span className="records__label">{this.tr('recordsReplaceFieldLabel')}</span>
+              <select
+                className="records__select"
+                value={replacing.fieldKey}
+                onChange={e => this.setState({
+                  replacing: {...replacing, fieldKey: e.target.value, errorMessage: ''},
+                })}
+              >
+                {options.map(entry => (
+                  <option key={entry.key} value={entry.key}>{entry.label}</option>
+                ))}
+              </select>
+            </label>
+          ) : null}
+          <label className="records__field records__field--value">
+            <span className="records__label">{option ? option.label : ''}</span>
+            <input
+              type="text"
+              className="records__input"
+              value={replacing.value}
+              autoFocus
+              spellCheck={false}
+              autoComplete="off"
+              onChange={e => this.setState({
+                replacing: {...replacing, value: e.target.value, errorMessage: ''},
+              })}
+            />
+          </label>
+        </div>
+        {replacing.errorMessage
+          ? <div className="records__error">{replacing.errorMessage}</div>
+          : null}
+        <div className="records__selection-actions records__selection-actions--end">
+          <button
+            type="button"
+            className="records__bar-button records__bar-button--quiet"
+            onClick={this.cancelReplace}
+          >
+            {this.tr('cancel')}
+          </button>
+          <button
+            type="button"
+            className="records__bar-button"
+            onClick={this.applyReplace}
+          >
+            {this.tr('recordsReplaceApply')}
+          </button>
+        </div>
+      </MiniModal>
     );
   }
 
@@ -794,10 +1146,26 @@ export class Records extends Component {
             <h2 className="records__title">{t('records')}</h2>
             <span className="records__count">{this.renderRecordCount(rowCount)}</span>
           </div>
+          {this.renderSelectionBar()}
           <div className="records__table-wrap">
             <table className="records__table">
               <thead>
                 <tr>
+                  {this.selectable() ? (
+                    <th scope="col" className="records__th records__th--select">
+                      <input
+                        type="checkbox"
+                        className="records__checkbox"
+                        ref={element => {
+                          this.selectAllRef = element;
+                        }}
+                        checked={rowCount > 0 && this.state.selected.length === rowCount}
+                        disabled={!rowCount}
+                        aria-label={this.tr('recordsSelectAll')}
+                        onChange={e => this.toggleSelectAll(e.target.checked)}
+                      />
+                    </th>
+                  ) : null}
                   <th scope="col" className="records__th records__th--type">
                     {this.tr('recordsType')}
                   </th>
@@ -814,7 +1182,9 @@ export class Records extends Component {
                   ? this.renderRows()
                   : (
                     <tr>
-                      <td className="records__empty" colSpan={3}>{this.tr('recordsEmpty')}</td>
+                      <td className="records__empty" colSpan={this.selectable() ? 4 : 3}>
+                        {this.tr('recordsEmpty')}
+                      </td>
                     </tr>
                   )}
               </tbody>
@@ -826,6 +1196,7 @@ export class Records extends Component {
           {transferring || domain.pendingOperation === 'TRANSFER' ? this.renderTransferringOverlay() : null}
         </div>
         {this.renderSubmitConfirmation()}
+        {this.renderReplaceModal()}
       </div>
     );
     return records;

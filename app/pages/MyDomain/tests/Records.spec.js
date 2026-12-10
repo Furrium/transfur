@@ -4,6 +4,7 @@ import {renderToStaticMarkup} from 'react-dom/server';
 import {mount} from 'enzyme';
 import {Provider} from 'react-redux';
 import {Records} from '../../../components/Records';
+import EditableRecord from '../../../components/Records/EditableRecord';
 
 const fixture = require('../../../utils/tests/fixtures/activate-proposal-v1-addresses.json');
 
@@ -573,5 +574,214 @@ test('submitting everything does not send when the result matches the chain', as
 
   t.equal(sent, 0, 'an edit that changes nothing costs nothing');
   t.equal(component.state.isDirty, false, 'and leaves no draft behind');
+  t.end();
+});
+
+// ---- batch selection ----------------------------------------------------------------
+// records/tests for batch: selecting, deleting, editing and replacing across several rows.
+
+test('selecting rows counts them and deleting removes exactly those', t => {
+  const {component} = makeRecords({resource: {records: [
+    {type: 'NS', ns: 'a.example.'},
+    {type: 'NS', ns: 'b.example.'},
+    {type: 'NS', ns: 'c.example.'},
+  ]}});
+
+  component.toggleSelect(0, true);
+  component.toggleSelect(2, true);
+  t.deepEqual(component.state.selected, [0, 2], 'selection keeps the row order');
+
+  component.toggleSelectAll(true);
+  t.deepEqual(component.state.selected, [0, 1, 2], 'select all covers every row');
+  component.toggleSelectAll(false);
+  t.deepEqual(component.state.selected, [], 'and clears them again');
+
+  component.toggleSelect(0, true);
+  component.toggleSelect(2, true);
+  component.deleteSelected();
+  t.deepEqual(component.state.updatedResource.records.map(r => r.ns), ['b.example.'], 'only the unselected row is left');
+  t.deepEqual(component.state.selected, [], 'the selection is cleared');
+  t.equal(component.state.isDirty, true, 'and the draft is dirty');
+  t.end();
+});
+
+test('nothing is deleted while a row is mid-edit', t => {
+  // Removing a row renumbers the ones after it, and a row being edited registered its commit
+  // against the old numbering: applying it would write to a different record.
+  const {component} = makeRecords({resource: {records: [
+    {type: 'NS', ns: 'a.example.'},
+    {type: 'NS', ns: 'b.example.'},
+  ]}});
+
+  component.toggleSelect(0, true);
+  component.setState({pendingCount: 1});
+  component.deleteSelected();
+
+  t.equal(component.state.updatedResource.records.length, 2, 'the records are untouched');
+  t.equal(component.state.errorMessage, 'Apply or cancel the records being edited first', 'and the reason is shown');
+
+  component.onRemove(0);
+  t.equal(component.state.updatedResource.records.length, 2, 'the single row delete is refused too');
+  t.end();
+});
+
+test('a field is only offered when every selected record has it', t => {
+  const {component} = makeRecords({resource: {records: [
+    {type: 'NS', ns: 'a.example.'},
+    {type: 'GLUE4', ns: 'b.example.', address: '192.0.2.1'},
+    {type: 'DS', keyTag: 1, algorithm: 8, digestType: 2, digest: 'ab'},
+  ]}});
+
+  component.setState({selected: [0, 1]});
+  t.deepEqual(component.replaceFieldOptions().map(o => o.key), ['ns'], 'the shared nameserver field');
+
+  component.setState({selected: [0, 2]});
+  t.deepEqual(component.replaceFieldOptions(), [], 'nothing in common between NS and DS');
+
+  component.setState({selected: [0]});
+  t.deepEqual(component.replaceFieldOptions().map(o => o.key), ['ns'], 'a single row offers its own fields');
+  t.end();
+});
+
+test('replacing a field sets it on every selected record', t => {
+  const {component} = makeRecords({resource: {records: [
+    {type: 'GLUE4', ns: 'a.example.', address: '192.0.2.1'},
+    {type: 'GLUE4', ns: 'b.example.', address: '192.0.2.2'},
+    {type: 'GLUE4', ns: 'c.example.', address: '192.0.2.3'},
+  ]}});
+
+  component.setState({selected: [0, 2]});
+  component.openReplace();
+  t.equal(component.state.replacing.fieldKey, 'ns', 'the first common field is preselected');
+
+  component.setState({replacing: {...component.state.replacing, value: 'ns1.example.'}});
+  component.applyReplace();
+
+  t.deepEqual(
+    component.state.updatedResource.records.map(r => r.ns),
+    ['ns1.example.', 'b.example.', 'ns1.example.'],
+    'the selected rows changed and the others did not',
+  );
+  t.deepEqual(component.state.selected, [], 'and the selection is cleared');
+  t.end();
+});
+
+test('a replacement that fails validation writes nothing', t => {
+  const {component} = makeRecords({resource: {records: [
+    {type: 'GLUE4', ns: 'a.example.', address: '192.0.2.1'},
+    {type: 'GLUE4', ns: 'b.example.', address: '192.0.2.2'},
+  ]}});
+
+  component.setState({selected: [0, 1]});
+  component.openReplace();
+  component.setState({replacing: {fieldKey: 'address', value: 'not-an-ip', errorMessage: ''}});
+  component.applyReplace();
+
+  t.ok(component.state.replacing.errorMessage, 'the value is rejected');
+  t.deepEqual(
+    component.state.updatedResource.records.map(r => r.address),
+    ['192.0.2.1', '192.0.2.2'],
+    'and neither record was written',
+  );
+  t.end();
+});
+
+test('replacing a numeric field rejects a non-number instead of writing zero', t => {
+  const {component} = makeRecords({resource: {records: [
+    {type: 'DS', keyTag: 1, algorithm: 8, digestType: 2, digest: 'ab'},
+    {type: 'DS', keyTag: 2, algorithm: 8, digestType: 2, digest: 'cd'},
+  ]}});
+
+  component.setState({selected: [0, 1]});
+  component.setState({replacing: {fieldKey: 'keyTag', value: '12a', errorMessage: ''}});
+  component.applyReplace();
+
+  t.equal(
+    component.state.replacing.errorMessage,
+    'Key tag must be a whole number',
+    'the field is named and the value refused',
+  );
+  t.deepEqual(component.state.updatedResource.records.map(r => r.keyTag), [1, 2], 'nothing written');
+  t.end();
+});
+
+test('apply all stages the in-progress rows without buying a transaction', async t => {
+  let sent = 0;
+  const {component} = makeRecords({resource: {records: [{type: 'NS', ns: 'old.example.'}]}});
+  component.sendUpdate = async () => {
+    sent += 1;
+  };
+  component.registerPending('row', {
+    kind: 'edit',
+    index: 0,
+    commit: async () => ({type: 'NS', ns: 'new.example.'}),
+  });
+
+  await component.applyAllPending();
+
+  t.equal(component.state.updatedResource.records[0].ns, 'new.example.', 'the row is in the draft');
+  t.equal(component.state.isDirty, true, 'the draft is dirty');
+  t.equal(sent, 0, 'and nothing was sent - the page still has to submit');
+  t.end();
+});
+
+test('the page can put a row into edit mode and take it back out', t => {
+  // Batch editing is driven from the selection bar, so a row has to accept being opened and
+  // closed from above while still owning its own state for a single pencil click.
+  const component = new EditableRecord({
+    record: {type: 'NS', ns: 'a.example.'},
+    onEdit: async () => {},
+    onRemove: () => {},
+    registerPending: () => {},
+    pendingId: 'row',
+    index: 0,
+    disabled: false,
+    forceEditing: false,
+  });
+  component.context = {t: key => key};
+  component.setState = update => {
+    const value = typeof update === 'function' ? update(component.state, component.props) : update;
+    component.state = {...component.state, ...value};
+  };
+
+  t.equal(component.state.isEditing, false, 'starts read-only');
+  t.deepEqual(component.state.values, {ns: 'a.example.'}, 'and already holds the record values');
+
+  component.props = {...component.props, forceEditing: true};
+  component.componentDidUpdate({forceEditing: false}, component.state);
+  t.equal(component.state.isEditing, true, 'the page put it into edit mode');
+
+  component.props = {...component.props, forceEditing: false};
+  component.componentDidUpdate({forceEditing: true}, component.state);
+  t.equal(component.state.isEditing, false, 'and took it back out');
+  t.end();
+});
+
+test('closing a row that the page is holding open also drops it from the selection', t => {
+  // Without this the next render would see forceEditing still true and put the row straight
+  // back into edit mode, so cancelling a row in a batch would appear to do nothing.
+  const deselected = [];
+  const component = new EditableRecord({
+    record: {type: 'NS', ns: 'a.example.'},
+    onEdit: async () => {},
+    onRemove: () => {},
+    onSelect: (index, checked) => deselected.push([index, checked]),
+    registerPending: () => {},
+    pendingId: 'row',
+    index: 3,
+    disabled: false,
+    forceEditing: true,
+  });
+  component.context = {t: key => key};
+  component.setState = update => {
+    const value = typeof update === 'function' ? update(component.state, component.props) : update;
+    component.state = {...component.state, ...value};
+  };
+  component.state = {...component.state, isEditing: true};
+
+  component.cancel();
+
+  t.deepEqual(deselected, [[3, false]], 'the row asks to be deselected');
+  t.equal(component.state.isEditing, false, 'and closes');
   t.end();
 });
