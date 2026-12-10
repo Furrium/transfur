@@ -8,7 +8,6 @@ import Submittable from '../../components/Submittable';
 import { Link, Redirect } from 'react-router-dom';
 import Dropdown from '../../components/Dropdown';
 import { withRouter } from 'react-router';
-import walletClient from "../../utils/walletClient";
 import {I18nContext} from "../../utils/i18n";
 import {clearDeeplink, setDeeplinkParams} from '../../ducks/app';
 import BRAND from '../../constants/branding';
@@ -88,7 +87,9 @@ export default class AccountLogin extends Component {
       } else {
         this.props.history.push('/overview');
       }
-      await walletClient.lock();
+      // Login used to unlock, verify, then lock again immediately, which is why the first
+      // action of every sitting asked for the password a second time. Staying open is now a
+      // decision the user has made in Settings, and the session it starts is what ends it.
     } catch (error) {
       return this.setState({showError: true});
     }
