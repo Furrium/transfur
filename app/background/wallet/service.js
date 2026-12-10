@@ -10,6 +10,13 @@ import { displayBalance, toBaseUnits, toDisplayUnits } from '../../utils/balance
 import { translateLocale } from '../../utils/i18n';
 import { service as nodeService } from '../node/service';
 import {
+  configuredUnlockMinutes,
+  forgetUnlockPassphrase,
+  recallUnlockPassphrase,
+  rememberUnlockPassphrase,
+  unlockStatus
+} from './unlockSession';
+import {
   SET_API_KEY,
   SET_BALANCE,
   SET_WALLETS,
@@ -987,7 +994,9 @@ class WalletService {
 
     const recoveryAdmission = this.recoveryAdmission.beginImport();
     try {
-      await wallet.unlock(passphrase, ONE_MINUTE);
+      // hsd's timeout is in seconds. ONE_MINUTE is milliseconds and used to leave this key
+      // decrypted for tens of hours.
+      await wallet.unlock(passphrase, 60);
 
       if (!wallet.master || !wallet.master.key) {
         throw keyError('walletUnlockMasterKeyErr');
@@ -2172,13 +2181,61 @@ class WalletService {
   );
 
   lock = () => {
+    // Locking has to forget the session too, or the next signature would quietly replay a
+    // passphrase the user believes they just revoked.
+    forgetUnlockPassphrase();
     return this.client.lock(this.name);
   };
 
-  unlock = (name, passphrase) => {
+  unlock = async (name, passphrase) => {
     this.setWallet(name);
-    return this.client.unlock(this.name, passphrase);
+    const result = await this.client.unlock(this.name, passphrase);
+    await this._rememberUnlock(passphrase);
+    return result;
   };
+
+  // Keeps the remembered passphrase and hsd's own decrypted key on the same clock, so a
+  // session that still answers the prompt can still sign. hsd's unlock timeout is in seconds.
+  _rememberUnlock = async (passphrase, minutesOverride) => {
+    const minutes = minutesOverride === undefined
+      ? await configuredUnlockMinutes()
+      : minutesOverride;
+
+    if (!passphrase || !minutes) {
+      forgetUnlockPassphrase();
+      return;
+    }
+
+    rememberUnlockPassphrase(passphrase, minutes);
+
+    try {
+      const wallet = await this.node.wdb.get(this.name);
+
+      if (wallet && !wallet.watchOnly) {
+        await wallet.unlock(passphrase, minutes * 60);
+      }
+    } catch (error) {
+      // The passphrase is already remembered. A failure here only means hsd's key expires
+      // before the session does, which the next prompt recovers from; it must not fail the
+      // unlock that just succeeded.
+    }
+  };
+
+  getUnlockSession = async () => {
+    const passphrase = recallUnlockPassphrase();
+    const minutes = await configuredUnlockMinutes();
+
+    if (!passphrase || !minutes) {
+      forgetUnlockPassphrase();
+      return {passphrase: '', remainingMs: 0};
+    }
+
+    // Re-armed on use: touching the session keeps both halves alive for the full window.
+    await this._rememberUnlock(passphrase, minutes);
+    return {passphrase, remainingMs: unlockStatus().remainingMs};
+  };
+
+  getUnlockSessionStatus = async () => unlockStatus();
 
   isLocked = async () => {
     const info = await this.getWalletInfo();
@@ -3906,6 +3963,8 @@ const methods = {
   lock: service.lock,
   unlock: service.unlock,
   isLocked: service.isLocked,
+  getUnlockSession: service.getUnlockSession,
+  getUnlockSessionStatus: service.getUnlockSessionStatus,
   addSharedKey: service.addSharedKey,
   removeSharedKey: service.removeSharedKey,
   getNonce: service.getNonce,

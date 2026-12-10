@@ -537,10 +537,30 @@ export const setMaxIdle = (maxIdle) => async (dispatch) => {
   })
 };
 
-export const getPassphrase = (resolve, reject) => async (dispatch, getState) => {
+export const getPassphrase = (resolve, reject, options = {}) => async (dispatch, getState) => {
   if (getState().wallet.watchOnly === true) {
     resolve();
     return;
+  }
+
+  // A session is a prompt that has already been answered and has not expired. Resolving here
+  // keeps every caller unchanged: they still receive a passphrase, they are just not asked
+  // for one. A failure to read the session falls through to the prompt rather than blocking
+  // signing.
+  //
+  // forcePrompt is for the paths that read secret material back out. Signing again during a
+  // session is what the session is for; revealing the seed is not.
+  if (!options.forcePrompt) {
+    try {
+      const session = await walletClient.getUnlockSession();
+
+      if (session && session.passphrase) {
+        resolve(session.passphrase);
+        return;
+      }
+    } catch (error) {
+      // fall through
+    }
   }
 
   dispatch({

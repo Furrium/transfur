@@ -1,0 +1,50 @@
+@import '../../variables';
+
+// A small, quiet indicator: it says the wallet will not ask for the passphrase, how long that
+// lasts, and gives one click to end it.
+.unlock-session-chip {
+  @extend %row-nowrap;
+
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.25rem 0.6rem;
+  font: inherit;
+  font-size: 0.72rem;
+  font-weight: 500;
+  color: var(--fns-text-secondary, #4a4a52);
+  background-color: rgb(var(--fns-brand-rgb, 0 169 126) / 0.1);
+  border: 1px solid rgb(var(--fns-brand-rgb, 0 169 126) / 0.3);
+  border-radius: var(--fns-radius-pill, 999px);
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    background-color var(--fns-motion-fast, 140ms) var(--fns-motion-ease-out, ease-out),
+    border-color var(--fns-motion-fast, 140ms) var(--fns-motion-ease-out, ease-out);
+
+  &:hover {
+    background-color: rgb(var(--fns-brand-rgb, 0 169 126) / 0.16);
+    border-color: rgb(var(--fns-brand-rgb, 0 169 126) / 0.45);
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--fns-focus-ring, 0 0 0 3px rgb(92 255 208 / 0.35));
+  }
+
+  &__dot {
+    width: 0.4rem;
+    height: 0.4rem;
+    border-radius: 50%;
+    background-color: var(--fns-brand, #00a97e);
+  }
+
+  &__label {
+    letter-spacing: 0.02em;
+  }
+
+  &__time {
+    font-family: 'Roboto Mono', monospace;
+    color: var(--fns-text, #16161a);
+    font-variant-numeric: tabular-nums;
+  }
+}

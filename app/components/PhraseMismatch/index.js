@@ -18,7 +18,7 @@ const { dialog } = require('electron');
     phraseMismatch: state.wallet.phraseMismatch,
   }),
   (dispatch) => ({
-    getPassphrase: (resolve, reject) => dispatch(getPassphrase(resolve, reject)),
+    getPassphrase: (resolve, reject) => dispatch(getPassphrase(resolve, reject, {forcePrompt: true})),
     revealSeed: passphrase => dispatch(revealSeed(passphrase))
   })
 )

@@ -42,7 +42,8 @@ import {ConnectionTypes} from "../../background/connections/types";
 import Dropdown from "../../components/Dropdown";
 import {I18nContext, langs, languageDropdownItems} from "../../utils/i18n";
 import {reviewText} from "../../utils/reviewText";
-import {setLocale, setCustomLocale, setTheme, setShowUsdValue} from "../../ducks/app";
+import {setLocale, setCustomLocale, setTheme, setShowUsdValue, setUnlockDurationMinutes} from "../../ducks/app";
+import {UNLOCK_DURATIONS} from "../../constants/unlockSession";
 import {clientStub as settingClientStub} from "../../background/setting/client";
 import {
   DEFAULT_SHAKEDEX_CHANNEL_HOST,
@@ -71,6 +72,7 @@ const settingClient = settingClientStub(() => require('electron').ipcRenderer);
     locale: state.app.locale,
     theme: state.app.theme,
     showUsdValue: state.app.showUsdValue,
+    unlockDurationMinutes: state.app.unlockDurationMinutes,
     network: state.wallet.network,
     apiKey: state.node.apiKey,
     spv: state.node.spv,
@@ -106,6 +108,7 @@ const settingClient = settingClientStub(() => require('electron').ipcRenderer);
     setCustomLocale: (locale) => dispatch(setCustomLocale(locale)),
     setTheme: (theme) => dispatch(setTheme(theme)),
     setShowUsdValue: (showUsdValue) => dispatch(setShowUsdValue(showUsdValue)),
+    setUnlockDurationMinutes: (minutes) => dispatch(setUnlockDurationMinutes(minutes)),
   }),
 )
 export default class Settings extends Component {
@@ -115,6 +118,7 @@ export default class Settings extends Component {
     locale: PropTypes.string.isRequired,
     theme: PropTypes.string.isRequired,
     showUsdValue: PropTypes.bool.isRequired,
+    unlockDurationMinutes: PropTypes.number.isRequired,
     rsPort: PropTypes.number.isRequired,
     nsPort: PropTypes.number.isRequired,
     noDns: PropTypes.bool.isRequired,
@@ -140,6 +144,7 @@ export default class Settings extends Component {
     setCustomLocale: PropTypes.func.isRequired,
     setTheme: PropTypes.func.isRequired,
     setShowUsdValue: PropTypes.func.isRequired,
+    setUnlockDurationMinutes: PropTypes.func.isRequired,
     setCustomRPCStatus: PropTypes.func.isRequired,
     transactions: PropTypes.object.isRequired,
     fetchWallet: PropTypes.func.isRequired,
@@ -1082,6 +1087,7 @@ export default class Settings extends Component {
       isCustomRPCConnected,
       locale,
       showUsdValue,
+      unlockDurationMinutes,
     } = this.props;
     const {t} = this.context;
 
@@ -1154,6 +1160,24 @@ export default class Settings extends Component {
                 >
                   <span className="settings__toggle__knob" />
                 </button>,
+              )}
+              {this.renderSection(
+                t('settingUnlockSessionTitle'),
+                t('settingUnlockSessionDesc'),
+                null,
+                null,
+                <Dropdown
+                  className="locale-dropdown"
+                  items={UNLOCK_DURATIONS.map(minutes => ({
+                    value: minutes,
+                    label: minutes
+                      ? t('settingUnlockSessionMinutes', minutes)
+                      : t('settingUnlockSessionAlways'),
+                  }))}
+                  onChange={minutes => this.props.setUnlockDurationMinutes(Number(minutes))}
+                  currentIndex={UNLOCK_DURATIONS.indexOf(unlockDurationMinutes)}
+                />,
+                false,
               )}
             </>
           </Route>

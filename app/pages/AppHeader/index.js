@@ -6,6 +6,7 @@ import LanguagePicker from "../../components/LanguagePicker";
 import "./index.scss";
 import NetworkPicker from "../NetworkPicker";
 import SyncStatus from "../../components/SyncStatus";
+import UnlockSessionChip from "../../components/UnlockSessionChip";
 import * as nodeActions from "../../ducks/node";
 import { ConnectionTypes } from "../../background/connections/types";
 import { clientStub as cClientStub } from "../../background/connections/client";
@@ -54,6 +55,7 @@ export class AppHeader extends Component {
         <div className="app__logo" />
         <div className="app__network-picker-wrapper">
           <SyncStatus />
+          <UnlockSessionChip />
           {isMainMenu ? this.renderNetworkPicker() : this.renderReturnToMenu()}
 
           <LanguagePicker />

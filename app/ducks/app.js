@@ -1,4 +1,5 @@
 import semver from 'semver';
+import {DEFAULT_UNLOCK_MINUTES} from '../constants/unlockSession';
 import {normalizeLocale} from '../utils/i18n';
 const pkg = require('../../package.json');
 import BRAND from '../constants/branding';
@@ -13,6 +14,7 @@ const SET_DEEPLINK_PARAMS = 'app/setDeeplinkParams';
 const SET_UPDATE_AVAILABLE = 'app/setUpdateAvailable';
 const SET_THEME = 'app/setTheme';
 const SET_SHOW_USD_VALUE = 'app/setShowUsdValue';
+const SET_UNLOCK_DURATION = 'app/setUnlockDurationMinutes';
 
 const initialState = {
   deeplink: '',
@@ -21,6 +23,7 @@ const initialState = {
   customLocale: null,
   theme: 'dark',
   showUsdValue: true,
+  unlockDurationMinutes: DEFAULT_UNLOCK_MINUTES,
   updateAvailable: null,
 };
 
@@ -93,6 +96,22 @@ export const fetchShowUsdValue = () => async dispatch => {
   dispatch({
     type: SET_SHOW_USD_VALUE,
     payload: showUsdValue,
+  });
+};
+
+export const fetchUnlockDurationMinutes = () => async dispatch => {
+  const unlockDurationMinutes = await settingsClient.getUnlockDurationMinutes();
+  dispatch({
+    type: SET_UNLOCK_DURATION,
+    payload: unlockDurationMinutes,
+  });
+};
+
+export const setUnlockDurationMinutes = minutes => async dispatch => {
+  const next = await settingsClient.setUnlockDurationMinutes(minutes);
+  dispatch({
+    type: SET_UNLOCK_DURATION,
+    payload: next,
   });
 };
 
@@ -189,6 +208,11 @@ export default function appReducer(state = initialState, action) {
       return {
         ...state,
         showUsdValue: action.payload,
+      };
+    case SET_UNLOCK_DURATION:
+      return {
+        ...state,
+        unlockDurationMinutes: action.payload,
       };
     case SET_UPDATE_AVAILABLE:
       return {

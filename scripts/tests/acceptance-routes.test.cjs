@@ -46,6 +46,7 @@ Module._load = function(request, parent, isMain) {
     languageDropdownItems: languages, predefinedLanguageItems: languages, normalizeLocale: locale => locale || 'en-US'};
   if (request.endsWith('/ducks/app')) return {
     fetchLocale: () => ({type: 'NOOP'}), fetchTheme: () => ({type: 'NOOP'}), fetchShowUsdValue: () => ({type: 'NOOP'}),
+    fetchUnlockDurationMinutes: () => ({type: 'NOOP'}), setUnlockDurationMinutes: value => ({type: 'NOOP', value}),
     initHip2: () => assert.fail('Acceptance must not initialize external HIP2'),
     checkForUpdates: () => assert.fail('Acceptance must not query update network'),
     setLocale: value => ({type: 'TEST_LOCALE', value}), clearDeeplink: () => ({type: 'NOOP'})};
@@ -53,7 +54,9 @@ Module._load = function(request, parent, isMain) {
   if (request.endsWith('/ducks/walletActions')) return {
     watchActivity: () => ({type: 'NOOP'}), unlockWallet: name => async dispatch => dispatch({type: 'TEST_UNLOCK', name}),
     fetchWallet: () => async () => {}, verifyPhrase: () => async () => {}};
-  if (request.endsWith('/utils/walletClient')) return {lock: async () => {}};
+  // The unlock chip asks for its status on mount; without it here the header would throw
+  // where the real app simply reports no session.
+  if (request.endsWith('/utils/walletClient')) return {lock: async () => {}, getUnlockSessionStatus: async () => ({active: false, remainingMs: 0})};
   if (request.endsWith('/background/connections/client')) return {clientStub: () => ({getConnection: async () => ({type: 'P2P'})})};
   if (request.endsWith('/background/connections/service')) return {ConnectionTypes: {Custom: 'Custom'}};
   if (parentPath.endsWith('/pages/App/index.js')) {

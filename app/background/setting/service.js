@@ -5,12 +5,14 @@ import {
 } from '../../constants/liquiditySpotChannels';
 import {fetchLiquidityChannel} from './safeChannelFetch';
 import BRAND from '../../constants/branding';
+import {normalizeUnlockMinutes} from '../../constants/unlockSession';
 
 const EXPLORER = 'setting/explorer';
 const LOCALE = 'setting/locale';
 const CUSTOM_LOCALE = 'setting/customLocale';
 const THEME = 'setting/theme';
 const SHOW_USD_VALUE = 'setting/showUsdValue';
+const UNLOCK_DURATION_MINUTES = 'setting/unlockDurationMinutes';
 // The product ships one theme. Stored values from older builds (or a hand-edited
   // settings file) are still accepted and normalised rather than rejected, so a
   // leftover 'light' or 'neon' cannot leave the app with no theme at all.
@@ -72,6 +74,16 @@ export async function setShowUsdValue(showUsdValue) {
   const nextShowUsdValue = Boolean(showUsdValue);
   await put(SHOW_USD_VALUE, nextShowUsdValue);
   return nextShowUsdValue;
+}
+
+export async function getUnlockDurationMinutes() {
+  return normalizeUnlockMinutes(await get(UNLOCK_DURATION_MINUTES));
+}
+
+export async function setUnlockDurationMinutes(minutes) {
+  const next = normalizeUnlockMinutes(minutes);
+  await put(UNLOCK_DURATION_MINUTES, next);
+  return next;
 }
 
 export async function getLatestRelease() {
@@ -142,6 +154,8 @@ const methods = {
   setTheme,
   getShowUsdValue,
   setShowUsdValue,
+  getUnlockDurationMinutes,
+  setUnlockDurationMinutes,
   getLatestRelease,
   validateLiquidityChannelHost,
   getLiquidityChannel,

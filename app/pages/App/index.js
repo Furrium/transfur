@@ -42,7 +42,7 @@ import VerifyMessage from "../VerifyMessage";
 import Addons from '../Addons';
 import ShakeX from '../../addons/shakex';
 import Messages from '../Messages';
-import {fetchLocale, fetchTheme, fetchShowUsdValue, initHip2, checkForUpdates} from "../../ducks/app";
+import {fetchLocale, fetchTheme, fetchShowUsdValue, fetchUnlockDurationMinutes, initHip2, checkForUpdates} from "../../ducks/app";
 import {I18nContext} from "../../utils/i18n";
 import {EXPLORERS} from "../../constants/explorers";
 import StorageErrorBanner from '../../components/StorageErrorBanner';
@@ -65,6 +65,7 @@ const settingClient = sClientStub(() => require('electron').ipcRenderer);
     fetchLocale: () => dispatch(fetchLocale()),
     fetchTheme: () => dispatch(fetchTheme()),
     fetchShowUsdValue: () => dispatch(fetchShowUsdValue()),
+    fetchUnlockDurationMinutes: () => dispatch(fetchUnlockDurationMinutes()),
   }),
 )
 class App extends Component {
@@ -80,6 +81,7 @@ class App extends Component {
     fetchLocale: PropTypes.func.isRequired,
     fetchTheme: PropTypes.func.isRequired,
     fetchShowUsdValue: PropTypes.func.isRequired,
+    fetchUnlockDurationMinutes: PropTypes.func.isRequired,
     isChangingNetworks: PropTypes.bool.isRequired,
   };
 
@@ -96,6 +98,7 @@ class App extends Component {
     this.props.fetchLocale();
     this.props.fetchTheme();
     this.props.fetchShowUsdValue();
+    this.props.fetchUnlockDurationMinutes();
     if (require('electron').app?.isAcceptance === true) {
       await this.props.startNode();
       this.props.watchActivity();
