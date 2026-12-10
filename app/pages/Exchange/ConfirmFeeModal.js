@@ -12,6 +12,17 @@ const shakedex = sClientStub(() => require('electron').ipcRenderer);
 
 export class ConfirmFeeModal extends Component {
   static contextType = I18nContext;
+  // A Cancel or Done button is a close too, and calling the owner directly unmounts the
+  // dialog on the same tick so the exit never runs. Ask the shell to close, the way its own X
+  // and its scrim already do.
+  requestClose = () => {
+    if (this.modal && this.modal.requestClose) {
+      this.modal.requestClose();
+      return;
+    }
+
+    this.props.onClose();
+  };
 
   constructor(props) {
     super(props);
@@ -49,7 +60,7 @@ export class ConfirmFeeModal extends Component {
     );
 
     return (
-      <MiniModal title={t('confirmFee')} onClose={onClose}>
+      <MiniModal ref={element => { this.modal = element; }} title={t('confirmFee')} onClose={onClose}>
         <p>
           {`${t('shakedexFee1', `${feeInfo.rate / 100}%`)} ${t('shakedexFee2', address)}`}
         </p>
@@ -62,7 +73,7 @@ export class ConfirmFeeModal extends Component {
         <div className="place-bid-modal__buttons">
           <button
             className="place-bid-modal__cancel"
-            onClick={onClose}
+            onClick={this.requestClose}
             disabled={this.props.isListing}
           >
             {t('cancel')}

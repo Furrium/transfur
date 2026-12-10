@@ -27,17 +27,34 @@ class SuccessModal extends Component {
 
   static contextType = I18nContext;
 
+  // Closing has to go through the shell, or the owner unmounts the dialog on the same tick and
+  // there is nothing left to animate. Falls back to the direct call if there is no shell.
+  requestClose = () => {
+    if (this.modal && this.modal.requestClose) {
+      this.modal.requestClose();
+      return;
+    }
+
+    this.props.onClose();
+  };
+
   render() {
     const {t} = this.context;
     const { className, onClose, bidAmount, maskAmount, revealStartBlock } = this.props;
 
     return (
-      <Modal className={`success_modal ${className}`} onClose={onClose}>
+      <Modal
+        ref={element => {
+          this.modal = element;
+        }}
+        className={`success_modal ${className}`}
+        onClose={onClose}
+      >
         <button
           type="button"
           className="success_modal__close_icon"
           aria-label="Close"
-          onClick={onClose}
+          onClick={this.requestClose}
         />
         <div className="success_modal__headline">
           <div className="success_modal__success_icon" />

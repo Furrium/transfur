@@ -26,6 +26,17 @@ const { dialog } = require('electron');
 )
 export default class ClaimNameForPayment extends Component {
   static contextType = I18nContext;
+  // A Cancel or Done button is a close too, and calling the owner directly unmounts the
+  // dialog on the same tick so the exit never runs. Ask the shell to close, the way its own X
+  // and its scrim already do.
+  requestClose = () => {
+    if (this.modal && this.modal.requestClose) {
+      this.modal.requestClose();
+      return;
+    }
+
+    this.props.onClose();
+  };
 
   constructor(props) {
     super(props);
@@ -127,7 +138,7 @@ export default class ClaimNameForPayment extends Component {
 
   render() {
     return (
-      <MiniModal title={this.context.t('claimNamePaymentTitle')} onClose={this.props.onClose}>
+      <MiniModal ref={element => { this.modal = element; }} title={this.context.t('claimNamePaymentTitle')} onClose={this.props.onClose}>
         {this.renderSteps()}
       </MiniModal>
     );
@@ -216,7 +227,7 @@ export default class ClaimNameForPayment extends Component {
         <div className="claim-name-for-payment__verification-buttons">
           <button
             className="abort"
-            onClick={this.props.onClose}
+            onClick={this.requestClose}
           >
             {t('abort')}
           </button>

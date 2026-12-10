@@ -21,6 +21,19 @@
     font-weight: 700;
     cursor: pointer;
     font-size: 1.2rem;
+    // A button now, so the browser's own chrome has to go: the rules above are the whole of
+    // its appearance.
+    padding: 0;
+    border: 0;
+    background-color: transparent;
+    color: inherit;
+    line-height: 1;
+
+    &:focus-visible {
+      outline: none;
+      box-shadow: var(--fns-focus-ring, 0 0 0 3px rgb(92 255 208 / 0.35));
+      border-radius: var(--fns-radius-sm, 0.25rem);
+    }
   }
 
   &__header {

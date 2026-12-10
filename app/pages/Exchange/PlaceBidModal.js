@@ -9,6 +9,17 @@ import {I18nContext} from "../../utils/i18n";
 
 export class PlaceBidModal extends Component {
   static contextType = I18nContext;
+  // A Cancel or Done button is a close too, and calling the owner directly unmounts the
+  // dialog on the same tick so the exit never runs. Ask the shell to close, the way its own X
+  // and its scrim already do.
+  requestClose = () => {
+    if (this.modal && this.modal.requestClose) {
+      this.modal.requestClose();
+      return;
+    }
+
+    this.props.onClose();
+  };
 
   componentDidUpdate(prevProps) {
     if (prevProps.isPlacingBid && !this.props.isPlacingBid && !this.props.isPlacingBidError) {
@@ -23,7 +34,10 @@ export class PlaceBidModal extends Component {
     const hasEnoughBalance = spendableBalance >= requiredBalance;
 
     return (
-      <MiniModal title={t('buyMarketplaceName')} onClose={() => {
+      <MiniModal
+        ref={element => { this.modal = element; }}
+        title={t('buyMarketplaceName')}
+        onClose={() => {
         if (this.props.isPlacingBid) {
           return;
         }
@@ -84,7 +98,7 @@ export class PlaceBidModal extends Component {
           <div className="place-bid-modal__buttons">
             <button
               className="place-bid-modal__cancel"
-              onClick={onClose}
+              onClick={this.requestClose}
               disabled={this.props.isPlacingBid}
             >
               {t('cancel')}

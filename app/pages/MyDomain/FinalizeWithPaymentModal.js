@@ -11,6 +11,17 @@ const wallet = wClientStub(() => require('electron').ipcRenderer);
 
 export class FinalizeWithPaymentModal extends Component {
   static contextType = I18nContext;
+  // A Cancel or Done button is a close too, and calling the owner directly unmounts the
+  // dialog on the same tick so the exit never runs. Ask the shell to close, the way its own X
+  // and its scrim already do.
+  requestClose = () => {
+    if (this.modal && this.modal.requestClose) {
+      this.modal.requestClose();
+      return;
+    }
+
+    this.props.onClose();
+  };
 
   constructor(props) {
     super(props);
@@ -50,7 +61,7 @@ export class FinalizeWithPaymentModal extends Component {
     const {hex} = this.state;
 
     return (
-      <MiniModal title={this.context.t('finalizeWithPayment')} onClose={this.props.onClose}>
+      <MiniModal ref={element => { this.modal = element; }} title={this.context.t('finalizeWithPayment')} onClose={this.props.onClose}>
         {hex && this.renderInstructions()}
         {!hex && this.renderForm()}
       </MiniModal>
@@ -76,7 +87,7 @@ export class FinalizeWithPaymentModal extends Component {
         <div className="send__actions">
           <button
             className="send__cta-btn"
-            onClick={this.props.onClose}
+            onClick={this.requestClose}
           >
             {t('done')}
           </button>

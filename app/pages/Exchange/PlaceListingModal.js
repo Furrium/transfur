@@ -21,6 +21,17 @@ const DEFAULT_REVERSE_DURATION_DAYS = 7;
 
 export class PlaceListingModal extends Component {
   static contextType = I18nContext;
+  // A Cancel or Done button is a close too, and calling the owner directly unmounts the
+  // dialog on the same tick so the exit never runs. Ask the shell to close, the way its own X
+  // and its scrim already do.
+  requestClose = () => {
+    if (this.modal && this.modal.requestClose) {
+      this.modal.requestClose();
+      return;
+    }
+
+    this.props.onClose();
+  };
 
   constructor(props) {
     super(props);
@@ -244,6 +255,7 @@ export class PlaceListingModal extends Component {
 
     return (
       <MiniModal
+        ref={element => { this.modal = element; }}
         title={t('createLearnHnsListing')}
         onClose={() => {
           if (!this.props.isPlacingListing) {
@@ -391,7 +403,7 @@ export class PlaceListingModal extends Component {
           <div className="place-bid-modal__buttons">
             <button
               className="place-bid-modal__cancel"
-              onClick={onClose}
+              onClick={this.requestClose}
               disabled={this.props.isPlacingListing}
             >
               {t('cancel')}

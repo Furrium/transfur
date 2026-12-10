@@ -51,6 +51,17 @@ export default class ProofModal extends Component {
     airdropClaim: PropTypes.func.isRequired,
   };
 
+  // Same shape MiniModal uses: ask the shell to close so the exit runs first, and fall back to
+  // the owner's callback if this ever renders outside a Modal.
+  requestClose = () => {
+    if (this.modal && this.modal.requestClose) {
+      this.modal.requestClose();
+      return;
+    }
+
+    this.props.onClose();
+  };
+
   state = {
     generateProofInBob: true,
     currentStep: STEP_PRIVATE_KEY,
@@ -143,14 +154,25 @@ export default class ProofModal extends Component {
     }[type]
 
     return (
-      <Modal className="proof" onClose={onClose}>
+      <Modal
+        ref={element => {
+          this.modal = element;
+        }}
+        className="proof"
+        onClose={onClose}
+      >
         <div className="proof__container">
           <div className="proof__header">
             <div
               className="proof__title">{title}</div>
-            <div className="proof__close-btn" onClick={onClose}>
+            <button
+              type="button"
+              className="proof__close-btn"
+              aria-label="Close"
+              onClick={this.requestClose}
+            >
               ✕
-            </div>
+            </button>
           </div>
           {this.renderInfoBox()}
           <div className="proof__content">

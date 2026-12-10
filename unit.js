@@ -90,6 +90,7 @@ require('./app/ducks/tests/namesAuctionBasket.spec');
 require('./app/ducks/tests/walletStats.spec');
 require('./app/ducks/tests/exchangeFinalize.spec');
 require('./app/components/Modal/tests/closeHandshake.spec');
+require('./app/components/Modal/tests/modalCloseButtons.spec');
 require('./app/pages/Onboarding/ImportSeedFlow/tests/importSteps.spec');
 require('./app/utils/tests/domainStatus.spec');
 require('./app/utils/tests/auctionDomain.spec');
