@@ -1,7 +1,8 @@
 import test from 'tape';
 import reducer, {getMyAuctions} from '../../../ducks/myDomains';
 import walletClient from '../../../utils/walletClient';
-import {auctionPath} from '../index';
+import {auctionPath, AUCTION_COLUMNS} from '../index';
+import {formatNameOnly} from '../../../utils/nameHelpers';
 
 // The list exists because the wallet already knew which auctions it opened and had nowhere to
 // put them: getMyNames skips names still in their auction window. These tests cover the part
@@ -122,5 +123,38 @@ test('a row opens the auction, not the management page', t => {
 
   t.notEqual(auctionPath('furrium'), '/domain_manager/furrium', 'and not the management page');
   t.ok(auctionPath('furrium').startsWith('/domain/'), 'which is the route the auction page is mounted on');
+  t.end();
+});
+
+test('an IDN is shown once, not twice', t => {
+  // formatName renders ".xn--bcher-kva (bücher)", which repeats the same name in the same
+  // cell. A list has no room for that and nothing to gain from it.
+  t.equal(formatNameOnly('xn--bcher-kva'), '.bücher', 'the readable form, with the dot');
+  t.equal(formatNameOnly('xn--fiqs8s'), '.中国', 'for any script');
+  t.notOk(formatNameOnly('xn--bcher-kva').includes('xn--'), 'and no punycode on the right');
+  t.notOk(formatNameOnly('xn--bcher-kva').includes('('), 'and no parenthetical at all');
+  t.end();
+});
+
+test('an ordinary name is unchanged apart from the dot', t => {
+  t.equal(formatNameOnly('furrium'), '.furrium');
+  t.equal(formatNameOnly('.furrium'), '.furrium', 'an already dotted name is not doubled');
+  t.equal(formatNameOnly(''), '', 'nothing in, nothing out');
+  t.equal(formatNameOnly(undefined), undefined, 'and this does not throw');
+  t.end();
+});
+
+test('the header and the rows are one column definition', t => {
+  // They were written out separately, so the header had fixed widths and the rows had the
+  // Table's default flex: 1 1 auto, and nothing lined up.
+  t.equal(AUCTION_COLUMNS.length, 4, 'four columns');
+  t.equal(AUCTION_COLUMNS[0].width, undefined, 'the name takes the remaining space');
+  t.equal(AUCTION_COLUMNS[0].grow, 1, 'and is allowed to grow');
+
+  for (const column of AUCTION_COLUMNS.slice(1)) {
+    t.ok(column.width, column.key + ' has a fixed width');
+    t.equal(column.grow, 0, column.key + ' does not grow');
+    t.equal(column.shrink, 0, column.key + ' does not shrink');
+  }
   t.end();
 });

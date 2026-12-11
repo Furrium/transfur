@@ -134,6 +134,24 @@ export const decodePunycode = name => {
 //
 // A name that already contains a dot is a subdomain, and is left alone - prefixing it would
 // read as a top-level name called `sub.example`.
+// The name as a single readable string.
+//
+// formatName appends the other spelling in parentheses for IDN names - ".xn--bcher-kva
+// (bücher)" - which is useful where the ASCII identity matters and is just noise in a table
+// cell that already has a column for the name. This returns one form: the Unicode one when it
+// decodes cleanly, the ASCII one otherwise, so nothing is hidden and nothing is duplicated.
+export const formatNameOnly = name => {
+  if (!name)
+    return name;
+
+  try {
+    const visible = displayName(name) || name;
+    return visible.includes('.') ? visible : `.${visible}`;
+  } catch (e) {
+    return `.${name}`;
+  }
+};
+
 export const formatName = name => {
   if (!name)
     return name;

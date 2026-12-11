@@ -4,21 +4,40 @@ import {withRouter} from 'react-router-dom';
 import PropTypes from 'prop-types';
 import {HeaderItem, HeaderRow, Table, TableItem, TableRow} from '../../components/Table';
 import * as myDomainsActions from '../../ducks/myDomains';
-import {formatName} from '../../utils/nameHelpers';
+import {formatNameOnly} from '../../utils/nameHelpers';
 import {displayBalance} from '../../utils/balances';
 import {I18nContext} from '../../utils/i18n';
 import './my-auctions.scss';
+
+// Where an in-auction name belongs: the auction page, which carries the bid panel and the
+// countdown, not the management page. This wallet has two name routes and only this one can
+// show a name it does not own yet.
+export const auctionPath = name => `/domain/${name}`;
+
+// One definition for the header and the rows.
+//
+// TableItem defaults to flex: 1 1 auto, so a column that is given a width in the header and
+// not in the row does not line up with it - which is exactly what happened when the two lists
+// were written out separately. The first column takes the remaining space; the rest are fixed
+// and must not shrink, or a long name steals their width.
+export const AUCTION_COLUMNS = [
+  {key: 'name', label: 'domain', width: undefined, grow: 1, shrink: 1},
+  {key: 'phase', label: 'myAuctionsPhase', width: '9rem', grow: 0, shrink: 0},
+  {key: 'highest', label: 'myAuctionsHighestBid', width: '10rem', grow: 0, shrink: 0},
+  {key: 'remaining', label: 'myAuctionsRemaining', width: '13rem', grow: 0, shrink: 0},
+];
+
+const columnProps = column => ({
+  width: column.width,
+  grow: column.grow,
+  shrink: column.shrink,
+});
 
 // Auctions this wallet opened and that have not finished.
 //
 // The wallet already knew this and had nowhere to show it: getMyNames deliberately skips any
 // name whose auction window is still open, and Your Bids only covers names this wallet bid on,
 // so an auction you opened was invisible unless you also bid in it.
-// Where an in-auction name belongs: the auction page, which carries the bid panel and the
-// countdown, not the management page. This wallet has two name routes and only this one can
-// show a name it does not own yet.
-export const auctionPath = name => `/domain/${name}`;
-
 const PHASES = {
   OPENING: {className: 'opening', label: 'myAuctionsPhaseOpening'},
   BIDDING: {className: 'bidding', label: 'myAuctionsPhaseBidding'},
@@ -51,6 +70,10 @@ class MyAuctions extends Component {
 
   componentDidMount() {
     this.props.getMyAuctions();
+  }
+
+  openAuction(name) {
+    this.props.history.push(auctionPath(name));
   }
 
   formatDuration(hours) {
@@ -92,39 +115,53 @@ class MyAuctions extends Component {
     return '';
   }
 
+  renderCells(auction) {
+    const {t} = this.context;
+    const phase = PHASES[auction.state] || PHASES.OPENING;
+
+    return [
+      <TableItem key="name" {...columnProps(AUCTION_COLUMNS[0])}>
+        <span className="my-auctions__name">{formatNameOnly(auction.name)}</span>
+      </TableItem>,
+      <TableItem key="phase" {...columnProps(AUCTION_COLUMNS[1])}>
+        <span className={`my-auctions__phase my-auctions__phase--${phase.className}`}>
+          {t(phase.label)}
+        </span>
+      </TableItem>,
+      <TableItem key="highest" {...columnProps(AUCTION_COLUMNS[2])}>
+        <span className="my-auctions__amount">
+          {`${+displayBalance(auction.highest || 0)} HNS`}
+        </span>
+      </TableItem>,
+      <TableItem key="remaining" {...columnProps(AUCTION_COLUMNS[3])}>
+        <span className="my-auctions__remaining">{this.remainingLabel(auction)}</span>
+      </TableItem>,
+    ];
+  }
+
   renderRows() {
     const {t} = this.context;
 
-    return this.props.auctions.map((auction) => {
-      const phase = PHASES[auction.state] || PHASES.OPENING;
-
-      return (
-        <TableRow key={auction.name}>
-          <TableItem>
-            <button
-              type="button"
-              className="my-auctions__name"
-              onClick={() => this.props.history.push(auctionPath(auction.name))}
-            >
-              {formatName(auction.name)}
-            </button>
-          </TableItem>
-          <TableItem>
-            <span className={`my-auctions__phase my-auctions__phase--${phase.className}`}>
-              {t(phase.label)}
-            </span>
-          </TableItem>
-          <TableItem>
-            <span className="my-auctions__amount">
-              {`${+displayBalance(auction.highest || 0)} HNS`}
-            </span>
-          </TableItem>
-          <TableItem>
-            <span className="my-auctions__remaining">{this.remainingLabel(auction)}</span>
-          </TableItem>
-        </TableRow>
-      );
-    });
+    return this.props.auctions.map((auction) => (
+      <TableRow
+        key={auction.name}
+        className="my-auctions__row"
+        role="link"
+        tabIndex={0}
+        aria-label={t('myAuctionsOpen', formatNameOnly(auction.name))}
+        onClick={() => this.openAuction(auction.name)}
+        onKeyDown={event => {
+          // The whole row is the target now, so it has to answer to the keyboard itself:
+          // there is no inner link left to tab to.
+          if (event.key === 'Enter' || event.key === ' ') {
+            event.preventDefault();
+            this.openAuction(auction.name);
+          }
+        }}
+      >
+        {this.renderCells(auction)}
+      </TableRow>
+    ));
   }
 
   render() {
@@ -146,10 +183,11 @@ class MyAuctions extends Component {
         ) : (
           <Table className="my-auctions__table">
             <HeaderRow>
-              <HeaderItem>{t('domain')}</HeaderItem>
-              <HeaderItem width="9rem" grow={0} shrink={0}>{t('myAuctionsPhase')}</HeaderItem>
-              <HeaderItem width="10rem" grow={0} shrink={0}>{t('myAuctionsHighestBid')}</HeaderItem>
-              <HeaderItem width="13rem" grow={0} shrink={0}>{t('myAuctionsRemaining')}</HeaderItem>
+              {AUCTION_COLUMNS.map(column => (
+                <HeaderItem key={column.key} {...columnProps(column)}>
+                  {t(column.label)}
+                </HeaderItem>
+              ))}
             </HeaderRow>
             {isFetching
               ? (

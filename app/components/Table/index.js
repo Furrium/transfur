@@ -54,12 +54,29 @@ export class HeaderItem extends Component {
 
 export class TableRow extends Component {
   render() {
+    const {
+      children,
+      className,
+      onClick,
+      onKeyDown,
+      tabIndex,
+      role,
+      'aria-label': ariaLabel,
+    } = this.props;
+
+    // A row that acts as a link has to be reachable and operable from the keyboard, so the
+    // semantics travel with the handler. Without these a row is mouse-only, which is worse
+    // than the single link it replaced.
     return (
       <div
-        className={classNames('table__row', this.props.className)}
-        onClick={this.props.onClick}
+        className={classNames('table__row', className)}
+        onClick={onClick}
+        onKeyDown={onKeyDown}
+        tabIndex={tabIndex}
+        role={role}
+        aria-label={ariaLabel}
       >
-        {this.props.children}
+        {children}
       </div>
     )
   }
