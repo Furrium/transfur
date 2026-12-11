@@ -1,10 +1,14 @@
 .app__header.app__header {
   height: auto;
-  min-height: 70px;
+  min-height: 64px;
   flex-shrink: 0;
-  padding-top: .75rem;
-  padding-bottom: .75rem;
+  padding-top: .5rem;
+  padding-bottom: .5rem;
   gap: 1rem;
+  // The header belongs to the frame: same ground as the page, separated by one hairline.
+  // A surface of its own would make it read as a toolbar bolted on top of the content.
+  background-color: transparent;
+  border-bottom: 1px solid var(--fns-hairline, var(--fns-border));
   // The mark is the brand, not a 24px toolbar glyph: at 2.25rem the wallet's band
   // and flap were still muddy. 2.75rem on a soft brand-tinted plate keeps it crisp
   // and gives it a home on both the light and dark header.

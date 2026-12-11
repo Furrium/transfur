@@ -28,8 +28,8 @@
   --fns-space-7: 3rem;
 
   --fns-radius-sm: 0.25rem;
-  --fns-radius-md: 0.5rem;
-  --fns-radius-lg: 0.75rem;
+  --fns-radius-md: 0.375rem;
+  --fns-radius-lg: 0.625rem;
   --fns-radius-pill: 999px;
 
   --fns-text-xs: 0.6875rem;
@@ -38,6 +38,7 @@
   --fns-text-lg: 1rem;
   --fns-text-xl: 1.25rem;
   --fns-text-2xl: 1.625rem;
+  --fns-text-3xl: 2rem;
 
   --fns-font-sans: system-ui, 'Inter', 'Roboto', sans-serif;
   --fns-font-mono: 'Roboto Mono', ui-monospace, monospace;
@@ -51,6 +52,8 @@
   --fns-ease: cubic-bezier(0.2, 0, 0.2, 1);
 
   // Row heights for dense tables and lists.
+  --fns-hairline: rgb(22 22 26 / 0.08);
+  --fns-tracking-label: 0.14em;
   --fns-row-height: 2.25rem;
   --fns-control-height: 2rem;
 
@@ -168,9 +171,10 @@ body[data-theme='neon'] {
 
   // Depth reads as light rather than shade: on a near-black canvas a drop shadow is
   // invisible, but a faint brand-tinted rim separates a raised surface from the page.
-  --fns-shadow-sm: 0 0 0 1px rgb(var(--fns-brand-rgb) / 0.08);
-  --fns-shadow-md: 0 0 18px rgb(var(--fns-brand-rgb) / 0.10);
-  --fns-shadow-lg: 0 0 42px rgb(var(--fns-brand-rgb) / 0.14);
+  --fns-hairline: rgb(255 255 255 / 0.08);
+  --fns-shadow-sm: 0 1px 2px rgb(0 0 0 / 0.40), inset 0 1px 0 rgb(255 255 255 / 0.03);
+  --fns-shadow-md: 0 4px 14px rgb(0 0 0 / 0.48), inset 0 1px 0 rgb(255 255 255 / 0.04);
+  --fns-shadow-lg: 0 24px 60px rgb(0 0 0 / 0.58), inset 0 1px 0 rgb(255 255 255 / 0.05);
 
   --fns-glow-accent: 0 0 12px rgb(var(--fns-brand-rgb) / 0.45);
   --fns-glow-alt: 0 0 12px rgb(var(--fns-accent-rgb) / 0.40);
@@ -197,6 +201,7 @@ $fns-success: var(--fns-success);
 $fns-danger: var(--fns-danger);
 $fns-warning: var(--fns-warning);
 $fns-focus-ring: var(--fns-focus-ring);
+$fns-hairline: var(--fns-hairline);
 $fns-shadow-sm: var(--fns-shadow-sm);
 $fns-shadow-md: var(--fns-shadow-md);
 $fns-shadow-lg: var(--fns-shadow-lg);

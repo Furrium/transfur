@@ -5,10 +5,11 @@
   --sidebar-target-size: 24px;
   --sidebar-focus-color: var(--fns-text);
 
-  background-color: var(--fns-surface);
-  // Tone, not shadow: the reference language separates surfaces by value, and a 1px
-  // hairline reads as a divider where a blur reads as a floating panel.
-  border-right: 1px solid var(--fns-border);
+  // The rail sits below the canvas rather than above it. A sidebar that is lighter than the
+  // content reads as a panel laid on the page; one that is darker reads as the frame the page
+  // is set into, and it stops competing with the content for attention.
+  background-color: var(--fns-surface-sunken);
+  border-right: 1px solid var(--fns-hairline, var(--fns-border));
   color: var(--fns-text);
   font-size: 0.9rem;
   flex: 1 1 auto;
@@ -96,11 +97,13 @@
       }
     }
 
+    // A filled pill plus an underline plus a brand tint is three signals for one state.
+    // A single 2px rule on the edge says which section you are in, and nothing else moves.
     &[aria-current='page'] {
-      background-color: rgb(var(--fns-brand-rgb, 92 255 208) / 0.14);
+      background-color: rgb(var(--fns-brand-rgb, 92 255 208) / 0.08);
+      box-shadow: inset 2px 0 0 var(--fns-brand, #00a97e);
       color: var(--fns-text);
-      text-decoration: underline;
-      text-underline-offset: 0.2em;
+      text-decoration: none;
 
       &:hover {
         background-color: rgb(var(--fns-brand-rgb, 92 255 208) / 0.14);
