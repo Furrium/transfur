@@ -1,23 +1,153 @@
+@import '../../variables.scss';
+
+// The receipt was a mustard-bordered box with a 12% yellow fill, a bare table with 8px cells,
+// and a third kind of button that existed nowhere else. That is why the one screen reporting
+// what actually happened looked like it belonged to another application.
+//
+// It is a card on the same surface as everything else now, the table follows the list rules
+// (small caps header, one hairline per row, mono for the transaction id), and the actions are
+// the two buttons the rest of the product already uses.
 .register-all {
-  margin: 12px 0;
-  padding: 20px;
   flex: 0 0 auto;
   min-width: 0;
-  border: 1px solid #a18b00;
-  border-radius: 4px;
-  background: rgba(210, 184, 22, 0.12);
+  margin: var(--fns-space-3, 0.75rem) 0;
+  padding: var(--fns-space-4, 1rem);
+  border: 1px solid var(--fns-hairline, var(--fns-border));
+  border-radius: var(--fns-radius-lg, 6px);
+  background-color: var(--fns-surface, #fff);
   overflow-wrap: anywhere;
 
-  h3 { margin: 0 0 12px; font-size: 1.1rem; }
-  &--history { border-color: transparent; background: transparent; }
-  summary { cursor: pointer; }
+  h3 {
+    margin: 0 0 var(--fns-space-2, 0.5rem);
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--fns-text, #16161a);
+  }
 
-  table { width: 100%; table-layout: fixed; border-collapse: collapse; }
-  th, td { padding: 8px; text-align: left; vertical-align: top; }
-  th:first-child { width: 25%; }
-  th:nth-child(2) { width: 20%; }
-  code { white-space: normal; overflow-wrap: anywhere; }
-  button { padding: 8px 16px; cursor: pointer; color: inherit; background: transparent; border: 1px solid currentColor; border-radius: 4px; margin-right: 8px; max-width: 100%; white-space: normal; }
-  button:focus-visible, summary:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
-  button:disabled { cursor: default; opacity: 0.6; }
+  p {
+    margin: 0 0 var(--fns-space-2, 0.5rem);
+    font-size: 0.78rem;
+    line-height: 1.45;
+    color: var(--fns-text-secondary, #4a4a52);
+  }
+
+  // A finished receipt is a record, not an alert: it sits flat in the page without a card
+  // around it, because nothing is being asked of the reader any more.
+  &--history {
+    margin: 0;
+    padding: 0;
+    border: none;
+    background: transparent;
+  }
+
+  details {
+    min-width: 0;
+  }
+
+  summary {
+    display: flex;
+    align-items: center;
+    gap: var(--fns-space-2, 0.5rem);
+    padding: 0.35rem 0;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--fns-text-secondary, #4a4a52);
+    cursor: pointer;
+    list-style: none;
+
+    &::-webkit-details-marker {
+      display: none;
+    }
+
+    // A chevron that turns: the row says whether it is open without a word.
+    &::before {
+      content: '';
+      width: 0.4rem;
+      height: 0.4rem;
+      border-right: 1.5px solid currentColor;
+      border-bottom: 1.5px solid currentColor;
+      transform: rotate(-45deg);
+      transition: transform var(--fns-motion-fast, 140ms) var(--fns-motion-ease-out, ease);
+    }
+  }
+
+  details[open] > summary::before {
+    transform: rotate(45deg);
+  }
+
+  table {
+    width: 100%;
+    margin-top: var(--fns-space-2, 0.5rem);
+    border-collapse: collapse;
+    table-layout: fixed;
+    font-variant-numeric: tabular-nums;
+  }
+
+  th {
+    padding: 0 0.5rem 0.4rem 0;
+    border-bottom: 1px solid var(--fns-border, #e2e2e2);
+    font-size: 0.6875rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--fns-text-muted, #909095);
+    text-align: left;
+  }
+
+  td {
+    padding: 0.5rem 0.5rem 0.5rem 0;
+    border-bottom: 1px solid var(--fns-hairline, var(--fns-border));
+    font-size: 0.8rem;
+    color: var(--fns-text, #16161a);
+    vertical-align: top;
+  }
+
+  th:first-child {
+    width: 26%;
+  }
+
+  th:nth-child(2) {
+    width: 22%;
+  }
+
+  td:last-child,
+  th:last-child {
+    padding-right: 0;
+  }
+
+  td p {
+    margin: 0.3rem 0 0;
+    font-size: 0.72rem;
+    color: var(--fns-danger, #b4231a);
+  }
+
+  // A transaction id is an identifier, not prose: mono face, one line, ellipsis. Letting it
+  // wrap turned every row into a paragraph of hex.
+  code {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-family: var(--fns-font-mono, 'Roboto Mono', monospace);
+    font-size: 0.72rem;
+    color: var(--fns-text-secondary, #4a4a52);
+  }
+
+  &__btn {
+    @extend %btn-secondary;
+    margin-right: var(--fns-space-2, 0.5rem);
+    max-width: 100%;
+    white-space: normal;
+
+    &--primary {
+      @extend %btn-primary;
+    }
+  }
+
+  button:focus-visible,
+  summary:focus-visible {
+    outline: none;
+    border-radius: var(--fns-radius-sm, 2px);
+    box-shadow: var(--fns-focus-ring, 0 0 0 3px rgb(92 255 208 / 0.35));
+  }
 }

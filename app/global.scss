@@ -72,7 +72,7 @@ body.bob-theme-dark {
   }
 
   *::selection {
-    background: rgba(47, 129, 247, 0.42);
+    background: rgb(var(--fns-brand-rgb) / 0.42);
     color: #ffffff;
   }
 
@@ -85,7 +85,7 @@ body.bob-theme-dark {
   .settings__content,
   .topbar {
     background: var(--fns-canvas);
-    color: #e6edf3;
+    color: var(--fns-text);
   }
 
   .sidebar {
@@ -107,7 +107,7 @@ body.bob-theme-dark {
   .app__login,
   .app__component-wrapper {
     background-color: var(--fns-surface);
-    color: #e6edf3;
+    color: var(--fns-text);
   }
 
   // The onboarding surface only paints itself while it is still the small dialog.
@@ -160,7 +160,7 @@ body.bob-theme-dark {
   .send__input input,
   .send__amount-input input {
     background-color: var(--fns-canvas);
-    color: #e6edf3;
+    color: var(--fns-text);
   }
 
   input::placeholder,
@@ -184,7 +184,7 @@ body.bob-theme-dark {
   .funding-options__content__title,
   .swt__header-text,
   .opt-in-analytics__header-text {
-    color: #e6edf3;
+    color: var(--fns-text);
   }
 
   .settings__content__section__info__description,
@@ -237,12 +237,12 @@ body.bob-theme-dark {
 
     &:hover {
       border-color: var(--fns-brand);
-      box-shadow: 0 0 0 1px rgba(47, 129, 247, 0.22);
+      box-shadow: 0 0 0 1px rgb(var(--fns-brand-rgb) / 0.22);
     }
   }
 
   .terms__button--accepted {
-    color: #e6edf3;
+    color: var(--fns-text);
   }
 
   .terms__html-box {
@@ -279,7 +279,7 @@ body.bob-theme-dark {
   .account__header {
     background-color: var(--fns-surface);
     border-color: rgba(255, 255, 255, 0.12);
-    color: #e6edf3;
+    color: var(--fns-text);
   }
 
   .receive__title,
@@ -287,7 +287,7 @@ body.bob-theme-dark {
   .receive__addresses-help,
   .receive__addresses-row,
   .receive__addresses-address {
-    color: #e6edf3;
+    color: var(--fns-text);
   }
 
   .receive__disclaimer,
@@ -308,7 +308,7 @@ body.bob-theme-dark {
   .receive__addresses-filter,
   .receive__addresses-label {
     background-color: var(--fns-canvas);
-    color: #e6edf3;
+    color: var(--fns-text);
   }
 
   .receive__addresses-row--header {
@@ -322,7 +322,7 @@ body.bob-theme-dark {
 
   .receive__address-lookup-result--found,
   .receive__address-lookup-title {
-    color: #e6edf3;
+    color: var(--fns-text);
   }
 
   .receive__address-status {
@@ -331,7 +331,7 @@ body.bob-theme-dark {
   }
 
   .receive__address-status--current {
-    background: rgba(47, 129, 247, 0.22);
+    background: rgb(var(--fns-brand-rgb) / 0.22);
     color: var(--fns-brand);
   }
 
@@ -342,18 +342,18 @@ body.bob-theme-dark {
 
   .addons-page__card-header span,
   .expiring-page__status--later {
-    background-color: rgba(47, 129, 247, 0.16);
+    background-color: rgb(var(--fns-brand-rgb) / 0.14);
     color: var(--fns-brand);
   }
 
   .expiring-page__status--soon {
-    background-color: rgba(255, 224, 0, 0.16);
-    color: #f2cc60;
+    background-color: var(--fns-warning-soft);
+    color: var(--fns-warning);
   }
 
   .expiring-page__status--expired {
-    background-color: rgba(255, 47, 31, 0.16);
-    color: #ff7b72;
+    background-color: var(--fns-danger-soft);
+    color: var(--fns-danger);
   }
 
   .table__header {
@@ -368,10 +368,10 @@ body.bob-theme-dark {
   .table__row {
     background-color: var(--fns-surface-sunken);
     border-color: rgba(255, 255, 255, 0.14);
-    color: #e6edf3;
+    color: var(--fns-text);
 
     &:hover {
-      background-color: rgba(47, 129, 247, 0.08) !important;
+      background-color: rgb(var(--fns-brand-rgb) / 0.08) !important;
     }
   }
 
@@ -392,7 +392,7 @@ body.bob-theme-dark {
   }
 
   .bids__filter--active {
-    color: #e6edf3;
+    color: var(--fns-text);
   }
 
   .account__transactions__loading {
@@ -407,54 +407,54 @@ body.bob-theme-dark {
   }
 
   .domains__bid-card__redeem-btn {
-    background-color: rgba(255, 224, 0, 0.12);
-    border: 1px solid rgba(255, 224, 0, 0.54);
-    color: #f2cc60;
+    background-color: var(--fns-warning-soft);
+    border: 1px solid var(--fns-warning);
+    color: var(--fns-warning);
 
     div {
-      color: #f2cc60;
+      color: var(--fns-warning);
     }
   }
 
   .domains__bid-card__redeem-btn:hover {
-    background-color: rgba(255, 224, 0, 0.18);
+    background-color: var(--fns-warning-soft);
   }
 
   .cards__card {
-    color: #e6edf3;
+    color: var(--fns-text);
   }
 
   .cards__card--yellow {
-    background-color: rgba(255, 224, 0, 0.14);
-    border-color: rgba(255, 224, 0, 0.68);
+    background-color: var(--fns-warning-soft);
+    border-color: var(--fns-warning);
 
     .title,
     .title strong {
-      color: #f2cc60;
+      color: var(--fns-warning);
     }
 
     .subtitle {
-      color: #e6edf3;
+      color: var(--fns-text);
     }
   }
 
   .cards__card--yellow:hover {
-    background-color: rgba(255, 224, 0, 0.2);
+    background-color: var(--fns-warning-soft);
   }
 
   .cards__card--red {
-    background-color: rgba(255, 47, 31, 0.12);
+    background-color: var(--fns-danger-soft);
     border-color: rgba(255, 123, 114, 0.6);
   }
 
   .cards__card--red .title,
   .cards__card--red .title strong {
-    color: #ff7b72;
+    color: var(--fns-danger);
   }
 
   .cards__card--red .subtitle,
   .cards__card--green .subtitle {
-    color: #e6edf3;
+    color: var(--fns-text);
   }
 
   .cards__card--green {
@@ -484,7 +484,7 @@ body.bob-theme-dark {
   td {
     background-color: transparent;
     border-color: rgba(255, 255, 255, 0.12);
-    color: #e6edf3;
+    color: var(--fns-text);
   }
 
   th {
@@ -498,7 +498,7 @@ body.bob-theme-dark {
   .settings__channel-card__input {
     background-color: var(--fns-surface-sunken);
     border-color: rgba(255, 255, 255, 0.16);
-    color: #e6edf3;
+    color: var(--fns-text);
   }
 
   .dropdown__current-item::after {
@@ -511,17 +511,17 @@ body.bob-theme-dark {
   }
 
   .dropdown__option:hover {
-    background-color: rgba(47, 129, 247, 0.16);
+    background-color: rgb(var(--fns-brand-rgb) / 0.14);
   }
 
   .login {
-    color: #e6edf3;
+    color: var(--fns-text);
   }
 
   .login_password_input {
     background-color: var(--fns-surface-sunken);
     box-shadow: 0 0 0 1.25px rgba(255, 255, 255, 0.16);
-    color: #e6edf3;
+    color: var(--fns-text);
   }
 
   .app__login {
@@ -550,7 +550,7 @@ body.bob-theme-dark {
   .watching__cancel {
     &:focus,
     &:hover {
-      background-color: rgba(47, 129, 247, 0.16);
+      background-color: rgb(var(--fns-brand-rgb) / 0.14);
       border-color: var(--fns-brand);
       color: var(--fns-brand);
     }
@@ -580,7 +580,7 @@ body.bob-theme-dark {
   .send__confirm__summary-amount,
   .send__confirm__summary-fee,
   .send__confirm__summary-total {
-    color: #e6edf3;
+    color: var(--fns-text);
   }
 
   .send__container {
@@ -596,7 +596,7 @@ body.bob-theme-dark {
   }
 
   .send__amount-input__max-btn {
-    background-color: rgba(47, 129, 247, 0.22);
+    background-color: rgb(var(--fns-brand-rgb) / 0.14);
     color: var(--fns-brand);
   }
 
@@ -606,7 +606,7 @@ body.bob-theme-dark {
 
   .addr-input__input:focus-within {
     border-color: var(--fns-brand);
-    box-shadow: 0 0 0 1.25px rgba(47, 129, 247, 0.75);
+    box-shadow: 0 0 0 1.25px rgb(var(--fns-brand-rgb) / 0.75);
   }
 
   .addr-input .alert {
@@ -615,10 +615,10 @@ body.bob-theme-dark {
   }
 
   .addr-input .alert--error {
-    background-color: rgba(255, 47, 31, 0.12);
+    background-color: var(--fns-danger-soft);
     border: 1px solid rgba(255, 47, 31, 0.24) !important;
     border-radius: 0.35rem;
-    color: #ff7b72;
+    color: var(--fns-danger);
     margin: 0.4rem 0 0 0 !important;
     padding: 0.55rem 0.75rem !important;
   }
@@ -628,8 +628,8 @@ body.bob-theme-dark {
   }
 
   .send__confirm__summary {
-    background-color: rgba(47, 129, 247, 0.12);
-    border: 1px solid rgba(47, 129, 247, 0.22);
+    background-color: rgb(var(--fns-brand-rgb) / 0.14);
+    border: 1px solid rgb(var(--fns-brand-rgb) / 0.22);
   }
 
   .send__confirm__alias {
@@ -665,7 +665,7 @@ body.bob-theme-dark {
   .domains__bid-now__own-highest-bid__title,
   .domains__bid-now__title,
   .domains__watch__text {
-    color: #e6edf3;
+    color: var(--fns-text);
   }
 
   .auction-panel__title {
@@ -688,12 +688,12 @@ body.bob-theme-dark {
     background-color: var(--fns-canvas);
     border: 1px solid rgba(255, 255, 255, 0.14);
     box-shadow: 0 0 0 1.25px rgba(255, 255, 255, 0.06);
-    color: #e6edf3;
+    color: var(--fns-text);
   }
 
   .domains__bid-now__form__row__input:focus-within {
     border-color: var(--fns-brand);
-    box-shadow: 0 0 0 1.25px rgba(47, 129, 247, 0.75);
+    box-shadow: 0 0 0 1.25px rgb(var(--fns-brand-rgb) / 0.75);
   }
 
   .domains__bid-now__form__row__input::before {
@@ -703,7 +703,7 @@ body.bob-theme-dark {
 
   .domains__bid-now__form__row__input input {
     background-color: transparent;
-    color: #e6edf3;
+    color: var(--fns-text);
   }
 
   .domains__bid-now__form__row__input input::placeholder {
@@ -716,7 +716,7 @@ body.bob-theme-dark {
   }
 
   .auction-graph__column__headline {
-    color: #e6edf3;
+    color: var(--fns-text);
   }
 
   .auction-graph__column__text {
@@ -725,13 +725,13 @@ body.bob-theme-dark {
   }
 
   .auction-graph__current-block {
-    background-color: rgba(47, 129, 247, 0.18);
+    background-color: rgb(var(--fns-brand-rgb) / 0.14);
     color: var(--fns-brand);
   }
 
   .receive__warning-title,
   .receive__title {
-    color: #e6edf3;
+    color: var(--fns-text);
   }
 
   .receive__warning-icon {
@@ -757,7 +757,7 @@ body.bob-theme-dark {
   .transactions__search,
   .transactions__search input {
     background-color: var(--fns-surface-sunken) !important;
-    color: #e6edf3;
+    color: var(--fns-text);
   }
 
   .transaction {
@@ -777,7 +777,7 @@ body.bob-theme-dark {
   }
 
   .transactions__balance-summary__value {
-    color: #e6edf3;
+    color: var(--fns-text);
   }
 
   .transaction__title--pending,
@@ -791,7 +791,7 @@ body.bob-theme-dark {
 
   .sign-message__top-label,
   .verify-message__top-label {
-    color: #e6edf3;
+    color: var(--fns-text);
   }
 
   .sign-message__content__textarea,
@@ -804,37 +804,37 @@ body.bob-theme-dark {
   .verify-message__content__textarea__title {
     background-color: var(--fns-surface-raised);
     border-bottom-color: rgba(255, 255, 255, 0.16);
-    color: #e6edf3;
+    color: var(--fns-text);
   }
 
   .sign-message__content__textarea textarea,
   .verify-message__content__textarea textarea {
     background-color: var(--fns-canvas);
-    color: #e6edf3;
+    color: var(--fns-text);
   }
 
   .copy-btn {
-    background-color: rgba(47, 129, 247, 0.22);
+    background-color: rgb(var(--fns-brand-rgb) / 0.14);
     color: var(--fns-brand);
   }
 
   .idle-modal {
-    color: #e6edf3;
+    color: var(--fns-text);
   }
 
   .idle-modal__time {
-    background-color: rgba(47, 129, 247, 0.12);
-    color: #e6edf3;
+    background-color: rgb(var(--fns-brand-rgb) / 0.14);
+    color: var(--fns-text);
   }
 
   .alert--warning {
-    background-color: rgba(255, 224, 0, 0.08);
-    border-color: rgba(255, 224, 0, 0.32);
-    color: #f2cc60;
+    background-color: var(--fns-warning-soft);
+    border-color: var(--fns-warning);
+    color: var(--fns-warning);
   }
 
   .alert--error {
-    background-color: rgba(255, 47, 31, 0.08);
+    background-color: var(--fns-danger-soft);
   }
 
   .alert--success {
@@ -842,7 +842,7 @@ body.bob-theme-dark {
   }
 
   .alert--info {
-    background-color: rgba(47, 129, 247, 0.08);
+    background-color: rgb(var(--fns-brand-rgb) / 0.14);
   }
 
   .settings__content__section--with-footer {

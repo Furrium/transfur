@@ -132,11 +132,11 @@ export class RegisterAll extends Component {
         {eligible && <p>{operation?.status !== 'complete' && this.props.registerable.verified
           ? t('registerCardWarning', Math.round(this.props.registerable.HNS / 1e6))
           : t('registerCardVerifyWarning')}</p>}
-        {(eligible || running) && <button type="button" onClick={this.start} disabled={!loaded || running || operation?.retryLocked || !eligible}>
+        {(eligible || running) && <button type="button" className="register-all__btn register-all__btn--primary" onClick={this.start} disabled={!loaded || running || operation?.retryLocked || !eligible}>
           {running ? t('registrationRunning') : operation?.status === 'paused' ? t('registrationResume') : t('registerAll')}
         </button>}
         {(eligible || running) && <p>{t('registrationLeaveWarning')}</p>}
-        {running && <button type="button" onClick={this.stop}>{t('registrationStop')}</button>}
+        {running && <button type="button" className="register-all__btn" onClick={this.stop}>{t('registrationStop')}</button>}
         {error && <p role="alert">{error}</p>}
         {recovery && <div aria-live="polite">
           <p>{t('registrationProgress', submitted, entries.length)}</p>

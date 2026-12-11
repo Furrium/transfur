@@ -100,14 +100,17 @@ body[data-theme='light'] {
 
   --fns-success: #0bca6b;
   --fns-success-rgb: 11 202 107;
+  --fns-success-soft: rgb(11 202 107 / 0.1);
   --fns-danger: #ff2f1f;
   --fns-danger-rgb: 255 47 31;
+  --fns-danger-soft: rgb(255 47 31 / 0.1);
   // Attention sits between ok and bad: a warning that has not failed yet. It was the one
   // level the Overview action rows coloured from a literal.
   --fns-warn: #b7791f;
   --fns-warn-rgb: 183 121 31;
   --fns-warning: #d9a400;
   --fns-warning-rgb: 217 164 0;
+  --fns-warning-soft: rgb(217 164 0 / 0.12);
 
   --fns-focus-ring: rgb(36 128 253 / 0.35);
 
@@ -156,14 +159,17 @@ body[data-theme='neon'] {
   --fns-brand: #5cffd0;
   --fns-brand-rgb: 92 255 208;
 
-  --fns-success: #3fb950;
-  --fns-success-rgb: 63 185 80;
-  --fns-danger: #f85149;
-  --fns-danger-rgb: 248 81 73;
+  --fns-success: #21c95e;
+  --fns-success-rgb: 33 201 94;
+  --fns-success-soft: rgb(33 201 94 / 0.12);
+  --fns-danger: #ff593c;
+  --fns-danger-rgb: 255 89 60;
+  --fns-danger-soft: rgb(255 89 60 / 0.12);
   --fns-warn: #f0b429;
   --fns-warn-rgb: 240 180 41;
-  --fns-warning: #f2cc60;
-  --fns-warning-rgb: 242 204 96;
+  --fns-warning: #ffbf17;
+  --fns-warning-rgb: 255 191 23;
+  --fns-warning-soft: rgb(255 191 23 / 0.12);
 
   // Brand-tinted, like every other focus affordance: a blue ring around a mint button
   // read as a foreign highlight rather than the button being focused.
@@ -202,6 +208,9 @@ $fns-danger: var(--fns-danger);
 $fns-warning: var(--fns-warning);
 $fns-focus-ring: var(--fns-focus-ring);
 $fns-hairline: var(--fns-hairline);
+$fns-warning: var(--fns-warning);
+$fns-success: var(--fns-success);
+$fns-danger: var(--fns-danger);
 $fns-shadow-sm: var(--fns-shadow-sm);
 $fns-shadow-md: var(--fns-shadow-md);
 $fns-shadow-lg: var(--fns-shadow-lg);
