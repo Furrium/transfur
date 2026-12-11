@@ -470,8 +470,47 @@ class DomainManager extends Component {
     }
   }
 
+  // /domain_manager/<name> never read <name>. A name from outside the wallet therefore
+  // rendered the wallet's own list: a management screen for a name it knows nothing about,
+  // where every control is either absent or inapplicable. It says so instead, and offers the
+  // one page that can actually show a name this wallet does not own.
+  renderNotYours(name) {
+    const {t} = this.context;
+
+    return (
+      <div className="domain-manager">
+        <div className="domain-manager__not-yours">
+          <h2>{t('domainNotYoursTitle')}</h2>
+          <p>{t('domainNotYoursBody', formatName(name))}</p>
+          <div className="domain-manager__not-yours-actions">
+            <button
+              type="button"
+              className="domain-manager__not-yours-btn domain-manager__not-yours-btn--primary"
+              onClick={() => this.props.history.push(`/domain/${name}`)}
+            >
+              {t('domainNotYoursOpen')}
+            </button>
+            <button
+              type="button"
+              className="domain-manager__not-yours-btn"
+              onClick={() => this.props.history.push('/domain_manager')}
+            >
+              {t('domainNotYoursBack')}
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   render() {
     const namesList = this.getNamesList();
+    const routeName = this.props.match?.params?.name;
+
+    if (isForeignName(routeName, this.props.names, this.props.isFetching)) {
+      return this.renderNotYours(routeName);
+    }
+
 
     return (
       <>
@@ -525,6 +564,12 @@ export default withRouter(
 // the same weight, and three of the five columns were about a marketplace listing rather
 // than about the name. What is left is what an owner has to act on: the name itself, where
 // it stands, and when it lapses.
+// A name in the address that the wallet does not hold. Not while the names are still loading:
+// an empty list would read as "not yours" for a name that is.
+export const isForeignName = (routeName, names, isFetching) => (
+  !!routeName && !isFetching && !(names || {})[routeName]
+);
+
 const STATUS_LABEL = {
   [DOMAIN_STATUS.OWNED]: 'domainStatusOwned',
   [DOMAIN_STATUS.EXPIRING]: 'domainStatusExpiring',

@@ -89,7 +89,9 @@ class Sold extends Component {
         }
         <button
           className="domains__action-panel__manage-domain-btn"
-          onClick={() => history.push(`/domain_manager/${name}`)}
+          // The auction closed without this wallet winning, so the name belongs to someone
+          // else: the management page cannot open it, and the auction page can.
+          onClick={() => history.push(`/domain/${name}`)}
         >
           {t('viewDomainDetail')}
         </button>

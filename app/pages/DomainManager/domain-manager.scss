@@ -414,3 +414,41 @@
   flex-wrap: wrap;
   gap: .75rem;
 }
+
+// The state a name from outside the wallet gets instead of the management list. It is a card
+// because it is an answer to a question, not a control surface.
+.domain-manager__not-yours {
+  max-width: 34rem;
+  padding: var(--fns-space-5, 1.5rem);
+  border: 1px solid var(--fns-hairline, var(--fns-border));
+  border-radius: var(--fns-radius-lg, 6px);
+  background-color: var(--fns-surface, #fff);
+
+  h2 {
+    margin: 0 0 var(--fns-space-2, 0.5rem);
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--fns-text, #16161a);
+  }
+
+  p {
+    margin: 0 0 var(--fns-space-4, 1rem);
+    font-size: 0.82rem;
+    line-height: 1.55;
+    color: var(--fns-text-secondary, #4a4a52);
+  }
+}
+
+.domain-manager__not-yours-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--fns-space-2, 0.5rem);
+}
+
+.domain-manager__not-yours-btn {
+  @extend %btn-secondary;
+
+  &--primary {
+    @extend %btn-primary;
+  }
+}
