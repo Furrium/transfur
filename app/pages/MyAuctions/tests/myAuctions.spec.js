@@ -1,6 +1,7 @@
 import test from 'tape';
 import reducer, {getMyAuctions} from '../../../ducks/myDomains';
 import walletClient from '../../../utils/walletClient';
+import {auctionPath} from '../index';
 
 // The list exists because the wallet already knew which auctions it opened and had nowhere to
 // put them: getMyNames skips names still in their auction window. These tests cover the part
@@ -111,5 +112,15 @@ test('the auctions do not touch the registered-name list', t => {
 
   t.deepEqual(after.names, {alpha: {name: 'alpha'}}, 'registered names survive');
   t.equal(after.auctions.length, 1, 'and the auctions are kept apart');
+  t.end();
+});
+
+test('a row opens the auction, not the management page', t => {
+  // Both name routes exist and only one of them can show a name this wallet does not own yet:
+  // /domain carries the bid panel, /domain_manager is for names already registered to it.
+  t.equal(auctionPath('furrium'), '/domain/furrium', 'the auction page');
+
+  t.notEqual(auctionPath('furrium'), '/domain_manager/furrium', 'and not the management page');
+  t.ok(auctionPath('furrium').startsWith('/domain/'), 'which is the route the auction page is mounted on');
   t.end();
 });

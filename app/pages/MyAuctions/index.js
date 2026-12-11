@@ -14,6 +14,11 @@ import './my-auctions.scss';
 // The wallet already knew this and had nowhere to show it: getMyNames deliberately skips any
 // name whose auction window is still open, and Your Bids only covers names this wallet bid on,
 // so an auction you opened was invisible unless you also bid in it.
+// Where an in-auction name belongs: the auction page, which carries the bid panel and the
+// countdown, not the management page. This wallet has two name routes and only this one can
+// show a name it does not own yet.
+export const auctionPath = name => `/domain/${name}`;
+
 const PHASES = {
   OPENING: {className: 'opening', label: 'myAuctionsPhaseOpening'},
   BIDDING: {className: 'bidding', label: 'myAuctionsPhaseBidding'},
@@ -99,7 +104,7 @@ class MyAuctions extends Component {
             <button
               type="button"
               className="my-auctions__name"
-              onClick={() => this.props.history.push(`/domain_manager/${auction.name}`)}
+              onClick={() => this.props.history.push(auctionPath(auction.name))}
             >
               {formatName(auction.name)}
             </button>
