@@ -1,7 +1,7 @@
 import test from 'tape';
 import reducer, {getMyAuctions} from '../../../ducks/myDomains';
 import walletClient from '../../../utils/walletClient';
-import {auctionPath, AUCTION_COLUMNS} from '../index';
+import {auctionPath, AUCTION_COLUMNS, isBidable, toggleSelected} from '../index';
 import {formatNameOnly} from '../../../utils/nameHelpers';
 
 // The list exists because the wallet already knew which auctions it opened and had nowhere to
@@ -147,14 +147,37 @@ test('an ordinary name is unchanged apart from the dot', t => {
 test('the header and the rows are one column definition', t => {
   // They were written out separately, so the header had fixed widths and the rows had the
   // Table's default flex: 1 1 auto, and nothing lined up.
-  t.equal(AUCTION_COLUMNS.length, 4, 'four columns');
-  t.equal(AUCTION_COLUMNS[0].width, undefined, 'the name takes the remaining space');
-  t.equal(AUCTION_COLUMNS[0].grow, 1, 'and is allowed to grow');
+  t.equal(AUCTION_COLUMNS.length, 5, 'checkbox, name, phase, highest bid, time left');
 
-  for (const column of AUCTION_COLUMNS.slice(1)) {
+  const name = AUCTION_COLUMNS.find(column => column.key === 'name');
+  t.equal(name.width, undefined, 'the name takes the remaining space');
+  t.equal(name.grow, 1, 'and is allowed to grow');
+
+  const fixed = AUCTION_COLUMNS.filter(column => column.key !== 'name');
+  t.equal(fixed.length, 4, 'every other column is fixed');
+
+  for (const column of fixed) {
     t.ok(column.width, column.key + ' has a fixed width');
     t.equal(column.grow, 0, column.key + ' does not grow');
     t.equal(column.shrink, 0, column.key + ' does not shrink');
   }
+  t.end();
+});
+
+test('only a name in its bidding period can be selected for a bid', t => {
+  // Selecting a name the basket will refuse is just a way to generate an error later.
+  t.equal(isBidable({state: 'BIDDING'}), true, 'bidding is biddable');
+  t.equal(isBidable({state: 'OPENING'}), false, 'opening is not');
+  t.equal(isBidable({state: 'REVEAL'}), false, 'reveal is not');
+  t.equal(isBidable({state: 'CLOSED'}), false, 'and neither is a closed auction');
+  t.equal(isBidable(null), false, 'and a missing auction is not');
+  t.end();
+});
+
+test('selecting is a toggle, and order is kept', t => {
+  t.deepEqual(toggleSelected([], 'alpha'), ['alpha'], 'selecting adds');
+  t.deepEqual(toggleSelected(['alpha'], 'beta'), ['alpha', 'beta'], 'in the order they were picked');
+  t.deepEqual(toggleSelected(['alpha', 'beta'], 'alpha'), ['beta'], 'selecting again removes');
+  t.deepEqual(toggleSelected(['alpha'], 'alpha'), [], 'and the last one leaves an empty list');
   t.end();
 });

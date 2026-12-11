@@ -40,6 +40,82 @@
     }
   }
 
+  &__checkbox {
+    width: 1rem;
+    height: 1rem;
+    margin: 0;
+    accent-color: var(--fns-brand, #00a97e);
+    cursor: pointer;
+
+    &:disabled {
+      cursor: not-allowed;
+      opacity: 0.35;
+    }
+
+    &:focus-visible {
+      outline: none;
+      box-shadow: var(--fns-focus-ring, 0 0 0 3px rgb(92 255 208 / 0.35));
+    }
+  }
+
+  // Only present while something is selected, so it costs nothing the rest of the time.
+  &__selection {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    margin-bottom: 0.75rem;
+    padding: 0.55rem 0.75rem;
+    border: 1px solid rgb(var(--fns-brand-rgb, 0 169 126) / 0.28);
+    border-radius: var(--fns-radius-md, 0.5rem);
+    background-color: rgb(var(--fns-brand-rgb, 0 169 126) / 0.07);
+  }
+
+  &__selection-count {
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--fns-text, #16161a);
+  }
+
+  &__selection-actions {
+    display: flex;
+    gap: 0.5rem;
+  }
+
+  &__button {
+    appearance: none;
+    padding: 0.4rem 0.85rem;
+    border: 1px solid var(--fns-border, #d8d8d8);
+    border-radius: var(--fns-radius-pill, 999px);
+    background-color: transparent;
+    color: var(--fns-text, #16161a);
+    font: inherit;
+    font-size: 0.78rem;
+    font-weight: 600;
+    cursor: pointer;
+
+    &:hover {
+      background-color: rgb(var(--fns-text-rgb, 22 22 26) / 0.06);
+    }
+
+    &:focus-visible {
+      outline: none;
+      box-shadow: var(--fns-focus-ring, 0 0 0 3px rgb(92 255 208 / 0.35));
+    }
+
+    &--primary {
+      border-color: transparent;
+      background-color: var(--fns-brand, #00a97e);
+      color: var(--fns-accent-contrast, #ffffff);
+
+      &:hover {
+        background-color: var(--fns-brand, #00a97e);
+        filter: brightness(1.06);
+      }
+    }
+  }
+
   &__name {
     font-weight: 600;
     color: var(--fns-text, #16161a);

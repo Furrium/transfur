@@ -4,6 +4,8 @@ import {withRouter} from 'react-router-dom';
 import PropTypes from 'prop-types';
 import {HeaderItem, HeaderRow, Table, TableItem, TableRow} from '../../components/Table';
 import * as myDomainsActions from '../../ducks/myDomains';
+import {addNamesToBasket} from '../../ducks/auctionBasket';
+import {showError, showSuccess} from '../../ducks/notifications';
 import {formatNameOnly} from '../../utils/nameHelpers';
 import {displayBalance} from '../../utils/balances';
 import {I18nContext} from '../../utils/i18n';
@@ -14,13 +16,24 @@ import './my-auctions.scss';
 // show a name it does not own yet.
 export const auctionPath = name => `/domain/${name}`;
 
+// Only a name in its bidding period can take a bid. The basket enforces the same rule, so
+// offering the checkbox on a name it will refuse is just a way to generate an error.
+export const isBidable = auction => !!auction && auction.state === 'BIDDING';
+
+export const toggleSelected = (selected, name) => (
+  selected.includes(name)
+    ? selected.filter(item => item !== name)
+    : [...selected, name]
+);
+
 // One definition for the header and the rows.
 //
 // TableItem defaults to flex: 1 1 auto, so a column that is given a width in the header and
 // not in the row does not line up with it - which is exactly what happened when the two lists
-// were written out separately. The first column takes the remaining space; the rest are fixed
+// were written out separately. The name column takes the remaining space; the rest are fixed
 // and must not shrink, or a long name steals their width.
 export const AUCTION_COLUMNS = [
+  {key: 'select', label: '', width: '2.6rem', grow: 0, shrink: 0},
   {key: 'name', label: 'domain', width: undefined, grow: 1, shrink: 1},
   {key: 'phase', label: 'myAuctionsPhase', width: '9rem', grow: 0, shrink: 0},
   {key: 'highest', label: 'myAuctionsHighestBid', width: '10rem', grow: 0, shrink: 0},
@@ -53,6 +66,9 @@ const PHASES = {
   }),
   (dispatch) => ({
     getMyAuctions: () => dispatch(myDomainsActions.getMyAuctions()),
+    addNamesToBasket: (names) => dispatch(addNamesToBasket(names)),
+    showSuccess: (message) => dispatch(showSuccess(message)),
+    showError: (message) => dispatch(showError(message)),
   }),
 )
 class MyAuctions extends Component {
@@ -61,6 +77,9 @@ class MyAuctions extends Component {
     isFetching: PropTypes.bool.isRequired,
     error: PropTypes.string.isRequired,
     getMyAuctions: PropTypes.func.isRequired,
+    addNamesToBasket: PropTypes.func.isRequired,
+    showSuccess: PropTypes.func.isRequired,
+    showError: PropTypes.func.isRequired,
     history: PropTypes.shape({
       push: PropTypes.func.isRequired,
     }).isRequired,
@@ -68,12 +87,74 @@ class MyAuctions extends Component {
 
   static contextType = I18nContext;
 
+  state = {selected: []};
+
+  selectAllRef = null;
+
   componentDidMount() {
     this.props.getMyAuctions();
   }
 
+  componentDidUpdate() {
+    // Partial selection is not expressible with an attribute, only with the property.
+    if (this.selectAllRef) {
+      const selectable = this.selectableNames();
+      this.selectAllRef.indeterminate =
+        this.state.selected.length > 0 && this.state.selected.length < selectable.length;
+    }
+  }
+
+  componentWillUnmount() {
+    this.mounted = false;
+  }
+
   openAuction(name) {
     this.props.history.push(auctionPath(name));
+  }
+
+  selectableNames() {
+    return this.props.auctions.filter(isBidable).map(auction => auction.name);
+  }
+
+  toggleSelect(name) {
+    this.setState(state => ({selected: toggleSelected(state.selected, name)}));
+  }
+
+  toggleSelectAll() {
+    const selectable = this.selectableNames();
+    const allSelected = selectable.length > 0 && this.state.selected.length === selectable.length;
+
+    this.setState({selected: allSelected ? [] : selectable});
+  }
+
+  clearSelection() {
+    this.setState({selected: []});
+  }
+
+  addSelectedToBasket() {
+    const {t} = this.context;
+    const {selected} = this.state;
+
+    if (!selected.length) {
+      return;
+    }
+
+    // The basket de-duplicates and enforces its own limit, so what it reports is what
+    // happened - reporting the request instead would be a guess.
+    const result = this.props.addNamesToBasket(selected) || {added: 0, skipped: 0, limited: false};
+    const {added = 0, skipped = 0, limited = false} = result;
+
+    if (added && skipped) {
+      this.props.showSuccess(t('myAuctionsBasketAddedPartial', String(added), String(skipped)));
+    } else if (added) {
+      this.props.showSuccess(t('myAuctionsBasketAdded', String(added)));
+    } else if (limited) {
+      this.props.showError(t('myAuctionsBasketLimit'));
+    } else {
+      this.props.showError(t('myAuctionsBasketNothingAdded', String(skipped)));
+    }
+
+    this.clearSelection();
   }
 
   formatDuration(hours) {
@@ -115,25 +196,47 @@ class MyAuctions extends Component {
     return '';
   }
 
+  renderSelectCell(auction) {
+    const {t} = this.context;
+    const bidable = isBidable(auction);
+
+    return (
+      <input
+        type="checkbox"
+        className="my-auctions__checkbox"
+        checked={this.state.selected.includes(auction.name)}
+        disabled={!bidable}
+        title={bidable ? undefined : t('myAuctionsNotBidding')}
+        aria-label={t('myAuctionsSelectRow', formatNameOnly(auction.name))}
+        // The row opens the auction; ticking the box must not do both.
+        onClick={event => event.stopPropagation()}
+        onChange={() => this.toggleSelect(auction.name)}
+      />
+    );
+  }
+
   renderCells(auction) {
     const {t} = this.context;
     const phase = PHASES[auction.state] || PHASES.OPENING;
 
     return [
-      <TableItem key="name" {...columnProps(AUCTION_COLUMNS[0])}>
+      <TableItem key="select" {...columnProps(AUCTION_COLUMNS[0])}>
+        {this.renderSelectCell(auction)}
+      </TableItem>,
+      <TableItem key="name" {...columnProps(AUCTION_COLUMNS[1])}>
         <span className="my-auctions__name">{formatNameOnly(auction.name)}</span>
       </TableItem>,
-      <TableItem key="phase" {...columnProps(AUCTION_COLUMNS[1])}>
+      <TableItem key="phase" {...columnProps(AUCTION_COLUMNS[2])}>
         <span className={`my-auctions__phase my-auctions__phase--${phase.className}`}>
           {t(phase.label)}
         </span>
       </TableItem>,
-      <TableItem key="highest" {...columnProps(AUCTION_COLUMNS[2])}>
+      <TableItem key="highest" {...columnProps(AUCTION_COLUMNS[3])}>
         <span className="my-auctions__amount">
           {`${+displayBalance(auction.highest || 0)} HNS`}
         </span>
       </TableItem>,
-      <TableItem key="remaining" {...columnProps(AUCTION_COLUMNS[3])}>
+      <TableItem key="remaining" {...columnProps(AUCTION_COLUMNS[4])}>
         <span className="my-auctions__remaining">{this.remainingLabel(auction)}</span>
       </TableItem>,
     ];
@@ -164,6 +267,68 @@ class MyAuctions extends Component {
     ));
   }
 
+  renderSelectionBar() {
+    const {t} = this.context;
+    const {selected} = this.state;
+
+    if (!selected.length) {
+      return null;
+    }
+
+    return (
+      <div className="my-auctions__selection" role="status">
+        <span className="my-auctions__selection-count">
+          {t('myAuctionsSelected', String(selected.length))}
+        </span>
+        <div className="my-auctions__selection-actions">
+          <button
+            type="button"
+            className="my-auctions__button my-auctions__button--primary"
+            onClick={() => this.addSelectedToBasket()}
+          >
+            {t('myAuctionsAddToBasket')}
+          </button>
+          <button
+            type="button"
+            className="my-auctions__button"
+            onClick={() => this.clearSelection()}
+          >
+            {t('myAuctionsClearSelection')}
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  renderHeader() {
+    const {t} = this.context;
+    const selectable = this.selectableNames();
+    const allSelected = selectable.length > 0 && this.state.selected.length === selectable.length;
+
+    return (
+      <HeaderRow>
+        <HeaderItem {...columnProps(AUCTION_COLUMNS[0])}>
+          <input
+            type="checkbox"
+            className="my-auctions__checkbox"
+            ref={element => {
+              this.selectAllRef = element;
+            }}
+            checked={allSelected}
+            disabled={!selectable.length}
+            aria-label={t('myAuctionsSelectAll')}
+            onChange={() => this.toggleSelectAll()}
+          />
+        </HeaderItem>
+        {AUCTION_COLUMNS.slice(1).map(column => (
+          <HeaderItem key={column.key} {...columnProps(column)}>
+            {t(column.label)}
+          </HeaderItem>
+        ))}
+      </HeaderRow>
+    );
+  }
+
   render() {
     const {t} = this.context;
     const {auctions, isFetching, error} = this.props;
@@ -181,20 +346,17 @@ class MyAuctions extends Component {
         ) : !isFetching && !auctions.length ? (
           <div className="my-auctions__empty">{t('myAuctionsEmpty')}</div>
         ) : (
-          <Table className="my-auctions__table">
-            <HeaderRow>
-              {AUCTION_COLUMNS.map(column => (
-                <HeaderItem key={column.key} {...columnProps(column)}>
-                  {t(column.label)}
-                </HeaderItem>
-              ))}
-            </HeaderRow>
-            {isFetching
-              ? (
-                <div className="my-auctions__loading">{t('myAuctionsLoading')}</div>
-              )
-              : this.renderRows()}
-          </Table>
+          <>
+            {this.renderSelectionBar()}
+            <Table className="my-auctions__table">
+              {this.renderHeader()}
+              {isFetching
+                ? (
+                  <div className="my-auctions__loading">{t('myAuctionsLoading')}</div>
+                )
+                : this.renderRows()}
+            </Table>
+          </>
         )}
       </div>
     );
