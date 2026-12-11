@@ -7,7 +7,7 @@
   font-size: 0.9rem;
   // Tone, not shadow: same reasoning as the sidebar's right edge.
   border-bottom: 1px solid var(--fns-border);
-  height: 52px;
+  height: 65px;
   flex: 0 0 auto;
 
   &__content {
@@ -15,16 +15,16 @@
 
     flex: 1 0 auto;
     align-items: center;
-    padding: 0 1.5rem;
+    padding: 0 2rem;
   }
 
   &__title {
     @extend %h1;
     // Tight tracking and a heavier weight, per the reference language; the inherited
     // %h1 sizing supplied neither.
-    font-size: 1.05rem;
+    font-size: 1.375rem;
     font-weight: 600;
-    letter-spacing: -0.01em;
+    letter-spacing: -0.02em;
     color: var(--fns-text);
     flex: 1 1 auto;
   }
