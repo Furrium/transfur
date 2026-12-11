@@ -19,8 +19,8 @@
       content: '';
       height: .5rem;
       width: .5rem;
-      border-top: 1px solid $black;
-      border-left: 1px solid $black;
+      border-top: 1px solid var(--fns-text, #16161a);
+      border-left: 1px solid var(--fns-text, #16161a);
       transform: rotate(-135deg);
       transition: 200ms ease-in-out;
     }
@@ -37,7 +37,7 @@
     left: 0;
     width: 100%;
     display: none;
-    border-top: 1px solid $white;
+    border-top: 1px solid var(--fns-accent-contrast, #ffffff);
     padding: .5rem 0;
     border-bottom-left-radius: .5rem;
     border-bottom-right-radius: .5rem;
@@ -128,7 +128,7 @@
     font: inherit;
     padding: .7rem 2rem .7rem 1.25rem;
     cursor: pointer;
-    &:focus-visible { outline: 2px solid $azure-blue; outline-offset: 3px; }
+    &:focus-visible { outline: 2px solid var(--fns-brand, #00a97e); outline-offset: 3px; }
     &:disabled { cursor: wait; opacity: .65; }
     option { color: #111; background: #fff; }
   }

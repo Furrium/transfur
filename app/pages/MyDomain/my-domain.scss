@@ -375,7 +375,7 @@
             flex: 1 1 auto;
             width: 0;
             border: none;
-            border-bottom: 1px dashed rgba($black, .1);
+            border-bottom: 1px dashed rgb(var(--fns-text-rgb, 22 22 26) / .1);
             outline: none;
           }
         }
@@ -385,8 +385,8 @@
 
   &__action-row {
     @extend %row-nowrap;
-    background-color: $athens-gray;
-    border: 1px solid darken($athens-gray, 5);
+    background-color: var(--fns-surface-sunken, #f1f1f3);
+    border: 1px solid var(--fns-border, #e2e2e2);
     align-items: center;
     justify-content: flex-end;
 
@@ -439,8 +439,8 @@
     width: 100%;
     height: 100%;
     line-height: 100%;
-    background-color: rgba($black, .45);
-    color: $white;
+    background-color: rgb(var(--fns-text-rgb, 22 22 26) / .45);
+    color: var(--fns-accent-contrast, #ffffff);
     z-index: 100;
     border-top-left-radius: 4px;
     border-top-right-radius: 4px;

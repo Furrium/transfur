@@ -1,7 +1,7 @@
 @import '../../variables';
 
 .content-area {
-  background: $white;
+  background: var(--fns-surface, #fff);
   border-radius: 0.2rem;
 }
 

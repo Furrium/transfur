@@ -42,9 +42,9 @@
     border-radius: .5rem;
 
     &--active {
-      background: $azure-blue;
-      color: $white;
-      border-color: $azure-blue;
+      background: var(--fns-brand, #00a97e);
+      color: var(--fns-accent-contrast, #ffffff);
+      border-color: var(--fns-brand, #00a97e);
     }
   }
 
@@ -56,16 +56,16 @@
 .bob-theme-dark {
   .messages-page__help {
     > div {
-      border-color: rgba($white, .14);
-      background: rgba($white, .03);
+      border-color: rgb(var(--fns-surface-rgb, 255 255 255) / .14);
+      background: rgb(var(--fns-surface-rgb, 255 255 255) / .03);
     }
 
     p {
-      color: rgba($white, .66);
+      color: rgb(var(--fns-surface-rgb, 255 255 255) / .66);
     }
   }
 
   .messages-page__help-title {
-    color: rgba($white, .9);
+    color: rgb(var(--fns-surface-rgb, 255 255 255) / .9);
   }
 }

@@ -37,7 +37,7 @@
       align-content: center;
       flex: 1 1 auto;
       height: 139px;
-      background-color: rgba($athens-gray, .6);
+      background-color: rgb(var(--fns-surface-rgb, 255 255 255) / .6);
       padding: 2rem 2.5rem;
       border-radius: 1.5rem;
     }
@@ -120,7 +120,7 @@
   &__action-panel {
     &__reserved {
       padding: 1rem 0;
-      background-color: $athens-gray;
+      background-color: var(--fns-surface-sunken, #f1f1f3);
     }
 
     &__reminder-title,
@@ -290,18 +290,18 @@
       &__warning {
         @extend %btn-primary;
         font-weight: 600;
-        color: $white;
+        color: var(--fns-accent-contrast, #ffffff);
         background-color: $orange-red;
         border: 1px solid $orange-red;
 
         &:focus {
-          color: $white;
+          color: var(--fns-accent-contrast, #ffffff);
           background-color: $orange-red;
           border: 1px solid $orange-red;
         }
 
         &:hover {
-          color: $white;
+          color: var(--fns-accent-contrast, #ffffff);
           background-color: $orange-red;
           border: 1px solid $orange-red;
         }
@@ -407,7 +407,7 @@
 
     &__divider {
       height: 1px;
-      background-color: rgba($black, 0.1);
+      background-color: rgb(var(--fns-text-rgb, 22 22 26) / 0.1);
       margin: 0.5rem 0;
     }
 
@@ -425,7 +425,7 @@
       margin-top: 1rem;
       padding: 1.5rem;
       border-radius: 1rem;
-      background-color: var(--fns-brand, $azure-blue);
+      background-color: var(--fns-brand, var(--fns-brand, #00a97e));
       color: var(--fns-accent-contrast, #04121f);
 
       &__headline {
@@ -451,16 +451,16 @@
         padding: 0.75rem 1.5rem;
 
         &:hover {
-          background-color: rgba($white, 1);
-          color: lighten($azure-blue, 10);
+          background-color: rgb(var(--fns-surface-rgb, 255 255 255) / 1);
+          color: color-mix(in srgb, var(--fns-brand, #00a97e) 88%, #fff);
         }
         &:focus {
-          background-color: rgba($white, 0.9);
-          color: lighten($azure-blue, 10);
+          background-color: rgb(var(--fns-surface-rgb, 255 255 255) / 0.9);
+          color: color-mix(in srgb, var(--fns-brand, #00a97e) 88%, #fff);
         }
         &:active {
-          background-color: rgba($white, 0.9);
-          color: lighten($azure-blue, 10);
+          background-color: rgb(var(--fns-surface-rgb, 255 255 255) / 0.9);
+          color: color-mix(in srgb, var(--fns-brand, #00a97e) 88%, #fff);
         }
       }
     }

@@ -25,7 +25,7 @@
   }
 
   &__label {
-    color: rgba($black, 0.4);
+    color: rgb(var(--fns-text-rgb, 22 22 26) / 0.4);
     font-size: 0.8rem;
     font-weight: 600;
     margin-bottom: 0.75rem;
@@ -65,7 +65,7 @@
     @extend %box-input;
     border: none;
     box-sizing: border-box;
-    color: $black;
+    color: var(--fns-text, #16161a);
     cursor: pointer;
     flex: 0 0 9rem;
     width: 9rem;
@@ -84,7 +84,7 @@
     margin-bottom: 0.75rem;
 
     span {
-      color: rgba($black, 0.5);
+      color: rgb(var(--fns-text-rgb, 22 22 26) / 0.5);
     }
   }
 
@@ -101,13 +101,13 @@
   }
 
   &__name-list {
-    border: 1px solid rgba($black, 0.12);
+    border: 1px solid rgb(var(--fns-text-rgb, 22 22 26) / 0.12);
     border-radius: 0.5rem;
     min-height: 17rem;
     overflow: hidden;
 
     p {
-      color: rgba($black, 0.5);
+      color: rgb(var(--fns-text-rgb, 22 22 26) / 0.5);
       font-size: 0.85rem;
       padding: 1rem;
     }
@@ -116,7 +116,7 @@
   &__name-option {
     @extend %row-nowrap;
     align-items: center;
-    border-bottom: 1px solid rgba($black, 0.06);
+    border-bottom: 1px solid rgb(var(--fns-text-rgb, 22 22 26) / 0.06);
     box-sizing: border-box;
     cursor: pointer;
     font-size: 0.85rem;
@@ -128,11 +128,11 @@
     }
 
     &:hover {
-      background: rgba($azure-blue, 0.08);
+      background: rgb(var(--fns-brand-rgb, 0 169 126) / 0.08);
     }
 
     input {
-      accent-color: $azure-blue;
+      accent-color: var(--fns-brand, #00a97e);
       margin: 0 0.65rem 0 0;
     }
 
@@ -177,7 +177,7 @@ body.bob-theme-dark {
     &__search,
     &__sort {
       background: var(--fns-canvas);
-      box-shadow: 0 0 0 1.25px rgba($white, 0.22);
+      box-shadow: 0 0 0 1.25px rgb(var(--fns-surface-rgb, 255 255 255) / 0.22);
       color: #e6edf3;
 
       input {
@@ -197,15 +197,15 @@ body.bob-theme-dark {
 
     &__name-list {
       background: var(--fns-canvas);
-      border-color: rgba($white, 0.16);
+      border-color: rgb(var(--fns-surface-rgb, 255 255 255) / 0.16);
     }
 
     &__name-option {
-      border-bottom-color: rgba($white, 0.09);
+      border-bottom-color: rgb(var(--fns-surface-rgb, 255 255 255) / 0.09);
       color: #e6edf3;
 
       &:hover {
-        background: rgba($azure-blue, 0.16);
+        background: rgb(var(--fns-brand-rgb, 0 169 126) / 0.16);
       }
     }
 
@@ -215,7 +215,7 @@ body.bob-theme-dark {
         &:focus,
         &:hover,
         &:active {
-          background: rgba($azure-blue, 0.14);
+          background: rgb(var(--fns-brand-rgb, 0 169 126) / 0.14);
         }
 
         &:disabled {

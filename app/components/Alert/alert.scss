@@ -23,7 +23,7 @@
   }
 
   &--info {
-    border: 1px solid $azure-blue;
-    color: $azure-blue;
+    border: 1px solid var(--fns-brand, #00a97e);
+    color: var(--fns-brand, #00a97e);
   }
 }

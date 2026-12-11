@@ -1,7 +1,7 @@
 @import "../../variables";
 
 .anchor {
-  color: $azure-blue;
+  color: var(--fns-brand, #00a97e);
   text-decoration: underline;
   cursor: pointer;
 

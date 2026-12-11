@@ -11,9 +11,9 @@
   padding: 1rem 1.25rem;
   border: 2px solid $orange-red;
   border-radius: 0.5rem;
-  background: $white;
-  color: $black;
-  box-shadow: 0 8px 30px rgba($black, 0.3);
+  background: var(--fns-surface, #fff);
+  color: var(--fns-text, #16161a);
+  box-shadow: 0 8px 30px rgb(var(--fns-text-rgb, 22 22 26) / 0.3);
   font-size: 0.9rem;
   line-height: 1.4;
 
@@ -47,5 +47,5 @@
 
 .bob-theme-dark .storage-error-banner {
   background: #202025;
-  color: $white;
+  color: var(--fns-accent-contrast, #ffffff);
 }

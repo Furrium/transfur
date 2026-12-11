@@ -31,22 +31,22 @@
     padding: 0.25rem 0.55rem;
     border: 0;
     border-radius: 0.4rem;
-    background-color: rgba($azure-blue, 0.15);
-    color: $azure-blue;
+    background-color: rgb(var(--fns-brand-rgb, 0 169 126) / 0.15);
+    color: var(--fns-brand, #00a97e);
     font-size: 0.7rem;
     font-weight: 700;
     cursor: pointer;
 
     &:hover,
     &:focus {
-      background-color: rgba($azure-blue, 0.23);
+      background-color: rgb(var(--fns-brand-rgb, 0 169 126) / 0.23);
       outline: none;
     }
   }
 
   &__hint {
     margin: 0.45rem 0.75rem 0;
-    color: rgba($black, 0.55);
+    color: rgb(var(--fns-text-rgb, 22 22 26) / 0.55);
     font-size: 0.72rem;
     line-height: 1.3;
   }

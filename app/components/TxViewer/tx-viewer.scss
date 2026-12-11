@@ -4,7 +4,7 @@
   padding: 0.8rem 1.6rem;
   border: solid 1px $grey;
   border-radius: 4px;
-  background: $athens-gray;
+  background: var(--fns-surface-sunken, #f1f1f3);
   font-size: 0.8rem;
 
   &__title {
@@ -22,7 +22,7 @@
   &__section {
     padding: 0.8rem;
     gap: 1rem;
-    background: $white;
+    background: var(--fns-surface, #fff);
     border: solid 1px $grey;
     border-radius: 4px;
     min-height: 1.8rem;
@@ -87,7 +87,7 @@
     > div {
       background: $grey;
       padding: 0.125rem 0.75rem;
-      border: solid 2px $white;
+      border: solid 2px var(--fns-accent-contrast, #ffffff);
 
       &.signed {
         background: $caribbean-green;
@@ -107,7 +107,7 @@
     border: solid 1px $grey;
     border-radius: 4px;
     padding: 1rem;
-    background: $white;
+    background: var(--fns-surface, #fff);
 
     &__heading {
       margin-top: 0;
@@ -121,7 +121,7 @@
     padding: 0.75rem;
     border: solid 1px $grey;
     border-radius: 4px;
-    background: $athens-gray;
+    background: var(--fns-surface-sunken, #f1f1f3);
 
     &__desc {
       display: flex;
@@ -151,7 +151,7 @@
     &__covenant {
       margin-top: 0.5rem;
       padding: 0.25rem 1rem;
-      background: $white;
+      background: var(--fns-surface, #fff);
       border: solid 1px $grey;
       border-radius: 4px;
 

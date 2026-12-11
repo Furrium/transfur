@@ -6,9 +6,9 @@
   gap: 1rem;
   margin: .75rem 0 1rem;
   padding: .8rem .9rem;
-  border: 1px solid rgba($azure-blue, .18);
+  border: 1px solid rgb(var(--fns-brand-rgb, 0 169 126) / .18);
   border-radius: 8px;
-  background: rgba($azure-blue, .04);
+  background: rgb(var(--fns-brand-rgb, 0 169 126) / .04);
   color: $dark-grey;
 }
 

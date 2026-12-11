@@ -85,7 +85,7 @@
     text-align: center;
     outline: none;
     border: none;
-    background-color: var(--fns-brand, $azure-blue);
+    background-color: var(--fns-brand, var(--fns-brand, #00a97e));
     color: var(--fns-accent-contrast, #04121f);
   }
 }
@@ -100,7 +100,7 @@
 }
 
 .import_enter_text_purchase_description {
-  color: $azure-blue;
+  color: var(--fns-brand, #00a97e);
   margin-top: 2.5px;
   font-weight: 400;
   text-align: center;

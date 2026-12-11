@@ -57,8 +57,8 @@
   &__bulk-shortcut {
     @extend %row-nowrap;
     align-items: center;
-    background: rgba($azure-blue, 0.08);
-    border: 1px solid rgba($azure-blue, 0.18);
+    background: rgb(var(--fns-brand-rgb, 0 169 126) / 0.08);
+    border: 1px solid rgb(var(--fns-brand-rgb, 0 169 126) / 0.18);
     border-radius: 0.5rem;
     box-sizing: border-box;
     justify-content: space-between;
@@ -84,7 +84,7 @@
 
   &__panel,
   &__history {
-    border: 1px solid rgba($black, 0.15);
+    border: 1px solid rgb(var(--fns-text-rgb, 22 22 26) / 0.15);
     border-radius: 0.6rem;
     padding: 2rem;
     margin: 0 auto 1rem;
@@ -96,7 +96,7 @@
     margin-bottom: 1.25rem;
 
     label {
-      color: rgba($black, 0.4);
+      color: rgb(var(--fns-text-rgb, 22 22 26) / 0.4);
       font-weight: 600;
       font-size: 0.8rem;
       margin-bottom: 0.75rem;
@@ -115,7 +115,7 @@
     }
 
     p {
-      color: rgba($black, 0.5);
+      color: rgb(var(--fns-text-rgb, 22 22 26) / 0.5);
       font-size: 0.8rem;
       margin: 0.5rem 0 0;
     }
@@ -175,7 +175,7 @@
   }
 
   &__domain-list {
-    border: 1px solid rgba($black, 0.12);
+    border: 1px solid rgb(var(--fns-text-rgb, 22 22 26) / 0.12);
     border-radius: 0.5rem;
     box-sizing: border-box;
     max-height: 12rem;
@@ -187,8 +187,8 @@
     align-items: center;
     background: transparent;
     border: none;
-    border-bottom: 1px solid rgba($black, 0.06);
-    color: $black;
+    border-bottom: 1px solid rgb(var(--fns-text-rgb, 22 22 26) / 0.06);
+    color: var(--fns-text, #16161a);
     cursor: pointer;
     font-size: 0.85rem;
     justify-content: space-between;
@@ -201,12 +201,12 @@
     }
 
     &:hover {
-      background: rgba($azure-blue, 0.08);
+      background: rgb(var(--fns-brand-rgb, 0 169 126) / 0.08);
     }
 
     &--active {
-      background: rgba($azure-blue, 0.14);
-      color: $azure-blue;
+      background: rgb(var(--fns-brand-rgb, 0 169 126) / 0.14);
+      color: var(--fns-brand, #00a97e);
       font-weight: 700;
     }
 
@@ -223,8 +223,8 @@
 
   &__status {
     @extend %col-nowrap;
-    background: rgba($azure-blue, 0.08);
-    border: 1px solid rgba($azure-blue, 0.18);
+    background: rgb(var(--fns-brand-rgb, 0 169 126) / 0.08);
+    border: 1px solid rgb(var(--fns-brand-rgb, 0 169 126) / 0.18);
     border-radius: 0.5rem;
     padding: 1rem;
     margin-bottom: 1rem;
@@ -235,7 +235,7 @@
     }
 
     span {
-      color: rgba($black, 0.65);
+      color: rgb(var(--fns-text-rgb, 22 22 26) / 0.65);
       font-size: 0.82rem;
       overflow-wrap: anywhere;
     }
@@ -246,7 +246,7 @@
     margin-top: 1rem;
 
     label {
-      color: rgba($black, 0.4);
+      color: rgb(var(--fns-text-rgb, 22 22 26) / 0.4);
       font-weight: 600;
       font-size: 0.8rem;
       margin-bottom: 0.75rem;
@@ -325,7 +325,7 @@
     @extend %row-nowrap;
     align-items: center;
     justify-content: space-between;
-    border-top: 1px solid rgba($black, 0.08);
+    border-top: 1px solid rgb(var(--fns-text-rgb, 22 22 26) / 0.08);
     padding: 0.65rem 0;
     gap: 0.75rem;
 
@@ -337,7 +337,7 @@
 
     span,
     small {
-      color: rgba($black, 0.55);
+      color: rgb(var(--fns-text-rgb, 22 22 26) / 0.55);
       font-size: 0.75rem;
     }
   }
@@ -350,7 +350,7 @@ body.bob-theme-dark {
     &__panel,
     &__history {
       background: #111820;
-      border-color: rgba($white, 0.14);
+      border-color: rgb(var(--fns-surface-rgb, 255 255 255) / 0.14);
     }
 
     &__field {
@@ -363,15 +363,15 @@ body.bob-theme-dark {
       textarea {
         background: var(--fns-canvas);
         color: #e6edf3;
-        box-shadow: 0 0 0 1.25px rgba($white, 0.22);
+        box-shadow: 0 0 0 1.25px rgb(var(--fns-surface-rgb, 255 255 255) / 0.22);
 
         &::placeholder {
-          color: rgba($white, 0.48);
+          color: rgb(var(--fns-surface-rgb, 255 255 255) / 0.48);
         }
       }
 
       p {
-        color: rgba($white, 0.62);
+        color: rgb(var(--fns-surface-rgb, 255 255 255) / 0.62);
       }
     }
 
@@ -379,29 +379,29 @@ body.bob-theme-dark {
       input {
         background: var(--fns-canvas);
         color: #e6edf3;
-        box-shadow: 0 0 0 1.25px rgba($white, 0.22);
+        box-shadow: 0 0 0 1.25px rgb(var(--fns-surface-rgb, 255 255 255) / 0.22);
 
         &::placeholder {
-          color: rgba($white, 0.48);
+          color: rgb(var(--fns-surface-rgb, 255 255 255) / 0.48);
         }
       }
     }
 
     &__domain-list {
       background: var(--fns-canvas);
-      border-color: rgba($white, 0.14);
+      border-color: rgb(var(--fns-surface-rgb, 255 255 255) / 0.14);
     }
 
     &__domain-option {
-      border-bottom-color: rgba($white, 0.08);
+      border-bottom-color: rgb(var(--fns-surface-rgb, 255 255 255) / 0.08);
       color: #e6edf3;
 
       &:hover {
-        background: rgba($azure-blue, 0.14);
+        background: rgb(var(--fns-brand-rgb, 0 169 126) / 0.14);
       }
 
       &--active {
-        background: rgba($azure-blue, 0.2);
+        background: rgb(var(--fns-brand-rgb, 0 169 126) / 0.2);
         color: #7bb7ff;
       }
     }
@@ -411,7 +411,7 @@ body.bob-theme-dark {
         &__current-item {
           background: var(--fns-canvas);
           color: #e6edf3;
-          box-shadow: 0 0 0 1.25px rgba($white, 0.22);
+          box-shadow: 0 0 0 1.25px rgb(var(--fns-surface-rgb, 255 255 255) / 0.22);
 
           &::after {
             border-color: #e6edf3;
@@ -420,15 +420,15 @@ body.bob-theme-dark {
 
         &__options {
           background: var(--fns-canvas);
-          border-color: rgba($white, 0.14);
-          box-shadow: 0 0 0 1.25px rgba($white, 0.22);
+          border-color: rgb(var(--fns-surface-rgb, 255 255 255) / 0.14);
+          box-shadow: 0 0 0 1.25px rgb(var(--fns-surface-rgb, 255 255 255) / 0.22);
         }
 
         &__option {
           color: #e6edf3;
 
           &:hover {
-            background: rgba($azure-blue, 0.14);
+            background: rgb(var(--fns-brand-rgb, 0 169 126) / 0.14);
           }
         }
       }
@@ -437,7 +437,7 @@ body.bob-theme-dark {
     &__amount-input {
       background: var(--fns-canvas);
       color: #e6edf3;
-      box-shadow: 0 0 0 1.25px rgba($white, 0.22);
+      box-shadow: 0 0 0 1.25px rgb(var(--fns-surface-rgb, 255 255 255) / 0.22);
 
       input {
         color: #e6edf3;
@@ -450,11 +450,11 @@ body.bob-theme-dark {
     }
 
     &__status {
-      background: rgba($azure-blue, 0.12);
-      border-color: rgba($azure-blue, 0.28);
+      background: rgb(var(--fns-brand-rgb, 0 169 126) / 0.12);
+      border-color: rgb(var(--fns-brand-rgb, 0 169 126) / 0.28);
 
       span {
-        color: rgba($white, 0.68);
+        color: rgb(var(--fns-surface-rgb, 255 255 255) / 0.68);
       }
     }
 
@@ -466,7 +466,7 @@ body.bob-theme-dark {
       textarea {
         background: var(--fns-canvas);
         color: #e6edf3;
-        box-shadow: 0 0 0 1.25px rgba($white, 0.22);
+        box-shadow: 0 0 0 1.25px rgb(var(--fns-surface-rgb, 255 255 255) / 0.22);
       }
     }
 
@@ -483,25 +483,25 @@ body.bob-theme-dark {
     }
 
     &__history-row {
-      border-top-color: rgba($white, 0.1);
+      border-top-color: rgb(var(--fns-surface-rgb, 255 255 255) / 0.1);
 
       span,
       small {
-        color: rgba($white, 0.62);
+        color: rgb(var(--fns-surface-rgb, 255 255 255) / 0.62);
       }
     }
 
     .addr-input__input {
       background: var(--fns-canvas);
       color: #e6edf3;
-      box-shadow: 0 0 0 1.25px rgba($white, 0.22);
+      box-shadow: 0 0 0 1.25px rgb(var(--fns-surface-rgb, 255 255 255) / 0.22);
 
       input {
         background: transparent;
         color: #e6edf3;
 
         &::placeholder {
-          color: rgba($white, 0.48);
+          color: rgb(var(--fns-surface-rgb, 255 255 255) / 0.48);
         }
       }
     }

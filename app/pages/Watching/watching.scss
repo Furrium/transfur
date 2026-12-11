@@ -90,24 +90,24 @@
     &--confirming {
       @extend %btn-primary;
       border: 1px solid transparent;
-      color: $white;
+      color: var(--fns-accent-contrast, #ffffff);
       background-color: $orange-red;
 
       &:focus {
         border: 1px solid transparent;
-        color: $white;
+        color: var(--fns-accent-contrast, #ffffff);
         background-color: lighten($orange-red, 5);
       }
 
       &:hover {
         border: 1px solid transparent;
-        color: $white;
+        color: var(--fns-accent-contrast, #ffffff);
         background-color: lighten($orange-red, 5);
       }
 
       &:active {
         border: 1px solid transparent;
-        color: $white;
+        color: var(--fns-accent-contrast, #ffffff);
         background-color: darken($orange-red, 5);
       }
     }
@@ -163,11 +163,11 @@
       transition: background-color 250ms ease-in-out;
 
       &:hover {
-        background-color: rgba($black, .025);
+        background-color: rgb(var(--fns-text-rgb, 22 22 26) / .025);
       }
 
       &:active {
-        background-color: rgba($black, .05);
+        background-color: rgb(var(--fns-text-rgb, 22 22 26) / .05);
       }
 
       &__item:nth-of-type(1) {
@@ -207,11 +207,11 @@
     transition: none !important;
 
     &:hover {
-      background-color: $white !important;
+      background-color: var(--fns-surface, #fff) !important;
     }
 
     &:active {
-      background-color: $white !important;
+      background-color: var(--fns-surface, #fff) !important;
     }
 
     &__cta {
@@ -284,7 +284,7 @@
 body.bob-theme-dark {
   .watching-table__create-row__form__input {
     background-color: var(--fns-canvas);
-    box-shadow: 0 0 0 1.25px rgba($white, 0.16);
+    box-shadow: 0 0 0 1.25px rgb(var(--fns-surface-rgb, 255 255 255) / 0.16);
     color: #e6edf3;
 
     input {
@@ -293,7 +293,7 @@ body.bob-theme-dark {
     }
 
     &:focus-within {
-      box-shadow: 0 0 0 1.25px rgba($azure-blue, 0.75);
+      box-shadow: 0 0 0 1.25px rgb(var(--fns-brand-rgb, 0 169 126) / 0.75);
     }
   }
 }

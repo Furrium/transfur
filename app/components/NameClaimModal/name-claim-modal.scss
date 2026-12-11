@@ -8,7 +8,7 @@
   cursor: default;
 
   a {
-    color: $azure-blue;
+    color: var(--fns-brand, #00a97e);
     &:hover {
       cursor: pointer;
     }
@@ -46,7 +46,7 @@
         font-size: 1.125rem;
         line-height: 1.3125;
         font-weight: 600;
-        color: $azure-blue;
+        color: var(--fns-brand, #00a97e);
         margin-bottom: 1rem;
       }
 
@@ -110,7 +110,7 @@
     @extend %col-nowrap;
 
     &__label {
-      color: rgba($black, 0.4);
+      color: rgb(var(--fns-text-rgb, 22 22 26) / 0.4);
       font-weight: 600;
       font-size: 0.8rem;
       margin-bottom: 0.75rem;
@@ -119,8 +119,8 @@
     &__input {
       @extend %box-input;
       @extend %row-nowrap;
-      box-shadow: 0 0 0 1.25px rgba($black, .1);
-      background-color: $white;
+      box-shadow: 0 0 0 1.25px rgb(var(--fns-text-rgb, 22 22 26) / .1);
+      background-color: var(--fns-surface, #fff);
       width: 100%;
       box-sizing: border-box;
       padding: 0.5rem 0.75rem;
@@ -149,8 +149,8 @@
     }
 
     &__option {
-      background-color: rgba($black,.05);
-      color: rgba($black,.25);
+      background-color: rgb(var(--fns-text-rgb, 22 22 26) / .05);
+      color: rgb(var(--fns-text-rgb, 22 22 26) / .25);
       padding: .75rem 1.5rem;
       border-radius: 4px;
       cursor: pointer;
@@ -158,18 +158,18 @@
       transition: 200ms ease-in-out;
 
       &:hover {
-        background-color: rgba($black,.15);
-        color: rgba($black,.8);
+        background-color: rgb(var(--fns-text-rgb, 22 22 26) / .15);
+        color: rgb(var(--fns-text-rgb, 22 22 26) / .8);
       }
 
       &:active {
-        background-color: rgba($black,.15);
-        color: rgba($black,.8);
+        background-color: rgb(var(--fns-text-rgb, 22 22 26) / .15);
+        color: rgb(var(--fns-text-rgb, 22 22 26) / .8);
       }
 
       &--active {
-        background-color: rgba($black,.15);
-        color: rgba($black,.8);
+        background-color: rgb(var(--fns-text-rgb, 22 22 26) / .15);
+        color: rgb(var(--fns-text-rgb, 22 22 26) / .8);
         font-weight: 600;
       }
     }
@@ -266,7 +266,7 @@
   display: grid;
   grid-auto-rows: auto;
   grid-template-columns: 1fr 1fr;
-  background-color: rgba($azure-blue, .1);
+  background-color: rgb(var(--fns-brand-rgb, 0 169 126) / .1);
   padding: .5rem 1rem;
   width: calc(100% - 2rem);
   border-radius: 4px;
@@ -276,7 +276,7 @@
     padding: .5rem 1rem;
 
     &__label {
-      color: rgba($black, 0.4);
+      color: rgb(var(--fns-text-rgb, 22 22 26) / 0.4);
       font-size: 0.8rem;
       margin-bottom: 0.25rem;
     }

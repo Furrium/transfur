@@ -29,8 +29,8 @@
     margin-bottom: 1rem;
     padding: 1rem 1.05rem;
     border-radius: 0.85rem;
-    border: 1px solid rgba($black, 0.08);
-    background: rgba($black, 0.025);
+    border: 1px solid rgb(var(--fns-text-rgb, 22 22 26) / 0.08);
+    background: rgb(var(--fns-text-rgb, 22 22 26) / 0.025);
   }
 
   &__panel-header {
@@ -63,16 +63,16 @@
   &__input {
     flex: 1 1 12rem;
     min-width: 10rem;
-    border: 1px solid rgba($black, 0.14);
+    border: 1px solid rgb(var(--fns-text-rgb, 22 22 26) / 0.14);
     border-radius: 0.5rem;
     padding: 0.55rem 0.7rem;
     font: inherit;
-    background: $white;
+    background: var(--fns-surface, #fff);
     color: inherit;
     outline: none;
 
     &:focus {
-      border-color: rgba($azure-blue, 0.55);
+      border-color: rgb(var(--fns-brand-rgb, 0 169 126) / 0.55);
     }
   }
 
@@ -80,19 +80,19 @@
     width: 100%;
     min-height: 5.5rem;
     resize: vertical;
-    border: 1px solid rgba($black, 0.14);
+    border: 1px solid rgb(var(--fns-text-rgb, 22 22 26) / 0.14);
     border-radius: 0.5rem;
     padding: 0.65rem 0.75rem;
     font: inherit;
     font-size: 0.85rem;
     line-height: 1.35;
-    background: $white;
+    background: var(--fns-surface, #fff);
     color: inherit;
     outline: none;
     margin-bottom: 0.55rem;
 
     &:focus {
-      border-color: rgba($azure-blue, 0.55);
+      border-color: rgb(var(--fns-brand-rgb, 0 169 126) / 0.55);
     }
   }
 
@@ -104,11 +104,11 @@
 
     &--secondary {
       background: transparent;
-      color: $azure-blue;
-      border: 1px solid $azure-blue;
+      color: var(--fns-brand, #00a97e);
+      border: 1px solid var(--fns-brand, #00a97e);
 
       &:hover {
-        background: rgba($azure-blue, 0.08);
+        background: rgb(var(--fns-brand-rgb, 0 169 126) / 0.08);
       }
     }
 
@@ -137,7 +137,7 @@
 
   &__empty {
     padding: 1rem;
-    border: 1px dashed rgba($black, 0.14);
+    border: 1px dashed rgb(var(--fns-text-rgb, 22 22 26) / 0.14);
     border-radius: 0.65rem;
     color: $manatee-gray;
     font-size: 0.85rem;
@@ -164,7 +164,7 @@
     td {
       padding: 0.55rem 0.45rem;
       text-align: left;
-      border-bottom: 1px solid rgba($black, 0.08);
+      border-bottom: 1px solid rgb(var(--fns-text-rgb, 22 22 26) / 0.08);
       vertical-align: middle;
     }
 
@@ -173,7 +173,7 @@
       font-weight: 700;
       letter-spacing: 0.04em;
       text-transform: uppercase;
-      color: rgba($black, 0.45);
+      color: rgb(var(--fns-text-rgb, 22 22 26) / 0.45);
       white-space: nowrap;
     }
 
@@ -194,12 +194,12 @@
     input[type='text'] {
       width: 100%;
       max-width: 6.5rem;
-      border: 1px solid rgba($black, 0.14);
+      border: 1px solid rgb(var(--fns-text-rgb, 22 22 26) / 0.14);
       border-radius: 0.4rem;
       padding: 0.4rem 0.45rem;
       font: inherit;
       font-size: 0.85rem;
-      background: $white;
+      background: var(--fns-surface, #fff);
       color: inherit;
     }
   }
@@ -244,7 +244,7 @@
   &__linkish {
     border: none;
     background: none;
-    color: $azure-blue;
+    color: var(--fns-brand, #00a97e);
     cursor: pointer;
     font: inherit;
     font-size: 0.8rem;
@@ -268,15 +268,15 @@
     gap: 0.2rem;
     padding: 0.7rem 0.75rem;
     border-radius: 0.65rem;
-    border: 1px solid rgba($black, 0.08);
-    background: rgba($white, 0.7);
+    border: 1px solid rgb(var(--fns-text-rgb, 22 22 26) / 0.08);
+    background: rgb(var(--fns-surface-rgb, 255 255 255) / 0.7);
 
     label {
       font-size: 0.64rem;
       font-weight: 700;
       letter-spacing: 0.04em;
       text-transform: uppercase;
-      color: rgba($black, 0.42);
+      color: rgb(var(--fns-text-rgb, 22 22 26) / 0.42);
     }
 
     strong {
@@ -360,9 +360,9 @@
     gap: 0.3rem;
     margin-top: 0.85rem;
     padding: 0.75rem 0.85rem;
-    border: 1px solid rgba($azure-blue, 0.35);
+    border: 1px solid rgb(var(--fns-brand-rgb, 0 169 126) / 0.35);
     border-radius: 0.5rem;
-    background: rgba($azure-blue, 0.08);
+    background: rgb(var(--fns-brand-rgb, 0 169 126) / 0.08);
     font-size: 0.82rem;
     line-height: 1.4;
 
@@ -393,12 +393,12 @@ body.bob-theme-dark {
     &__intro p,
     &__panel-header span,
     &__help {
-      color: rgba($white, 0.55);
+      color: rgb(var(--fns-surface-rgb, 255 255 255) / 0.55);
     }
 
     &__panel {
       background: var(--fns-surface);
-      border-color: rgba($white, 0.08);
+      border-color: rgb(var(--fns-surface-rgb, 255 255 255) / 0.08);
     }
 
     &__input,
@@ -406,32 +406,32 @@ body.bob-theme-dark {
     &__table input[type='number'],
     &__table input[type='text'] {
       background: var(--fns-canvas);
-      border-color: rgba($white, 0.14);
+      border-color: rgb(var(--fns-surface-rgb, 255 255 255) / 0.14);
       color: #e6edf3;
     }
 
     &__table {
       th {
-        color: rgba($white, 0.45);
+        color: rgb(var(--fns-surface-rgb, 255 255 255) / 0.45);
       }
 
       th,
       td {
-        border-bottom-color: rgba($white, 0.08);
+        border-bottom-color: rgb(var(--fns-surface-rgb, 255 255 255) / 0.08);
       }
     }
 
     &__empty {
-      border-color: rgba($white, 0.14);
-      color: rgba($white, 0.55);
+      border-color: rgb(var(--fns-surface-rgb, 255 255 255) / 0.14);
+      color: rgb(var(--fns-surface-rgb, 255 255 255) / 0.55);
     }
 
     &__stat {
-      background: rgba($white, 0.03);
-      border-color: rgba($white, 0.09);
+      background: rgb(var(--fns-surface-rgb, 255 255 255) / 0.03);
+      border-color: rgb(var(--fns-surface-rgb, 255 255 255) / 0.09);
 
       label {
-        color: rgba($white, 0.45);
+        color: rgb(var(--fns-surface-rgb, 255 255 255) / 0.45);
       }
 
       strong {
@@ -439,7 +439,7 @@ body.bob-theme-dark {
       }
 
       span {
-        color: rgba($white, 0.5);
+        color: rgb(var(--fns-surface-rgb, 255 255 255) / 0.5);
       }
     }
 

@@ -39,7 +39,7 @@
   margin-top: 0.75rem;
   padding: 0.65rem;
   border-radius: 6px;
-  background: rgba($azure-blue, 0.06);
+  background: rgb(var(--fns-brand-rgb, 0 169 126) / 0.06);
   color: $manatee-gray;
 }
 
@@ -114,7 +114,7 @@
 }
 
 .import_text_purchase_description {
-  color: $azure-blue;
+  color: var(--fns-brand, #00a97e);
   margin-top: 2.5px;
   font-weight: 400;
   text-align: center;

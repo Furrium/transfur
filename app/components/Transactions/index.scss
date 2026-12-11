@@ -2,7 +2,7 @@
 
 .transaction {
   display: flex;
-  border-bottom: 1px solid $athens-gray;
+  border-bottom: 1px solid var(--fns-surface-sunken, #f1f1f3);
   padding: 1rem 3rem;
 
   &__tld-link {
@@ -91,14 +91,14 @@
   &__title {
     @extend %h4;
     height: max-content;
-    color: $black;
+    color: var(--fns-text, #16161a);
     font-weight: 500;
     margin-bottom: 0.1rem;
     cursor: pointer;
     flex-shrink: 0;
 
     &--pending {
-      color: rgba($black, 0.5);
+      color: rgb(var(--fns-text-rgb, 22 22 26) / 0.5);
     }
   }
 
@@ -139,13 +139,13 @@
   &__subtitle {
     @extend %h5;
 
-    color: rgba($black, 0.5);
+    color: rgb(var(--fns-text-rgb, 22 22 26) / 0.5);
   }
 
   &__number {
     @extend %h4;
 
-    color: $black;
+    color: var(--fns-text, #16161a);
     font-weight: 500;
     margin-bottom: 0.1rem;
 
@@ -158,7 +158,7 @@
     }
 
     &--pending {
-      color: rgba($black, 0.5);
+      color: rgb(var(--fns-text-rgb, 22 22 26) / 0.5);
 
       em {
         color: $manatee-gray;
@@ -166,7 +166,7 @@
     }
 
     &--neutral {
-      color: $black;
+      color: var(--fns-text, #16161a);
     }
   }
 
@@ -185,7 +185,7 @@
   &__empty-list {
     text-align: center;
     margin: 1rem auto;
-    color: rgba($black, 0.5);
+    color: rgb(var(--fns-text-rgb, 22 22 26) / 0.5);
     font-size: 0.8rem;
     font-style: italic;
   }
@@ -219,7 +219,7 @@
       width: 1.5rem;
       height: 1.5rem;
       margin: 0 .5rem;
-      color: $azure-blue;
+      color: var(--fns-brand, #00a97e);
       cursor: pointer;
 
       &:hover {
@@ -239,7 +239,7 @@
       background-repeat: no-repeat;
       background-size: contain;
       background-position: center;
-      border: 1.5px solid $athens-gray;
+      border: 1.5px solid var(--fns-surface-sunken, #f1f1f3);
     }
 
     &__start {
@@ -251,7 +251,7 @@
     }
 
     &__page--active {
-      color: $black;
+      color: var(--fns-text, #16161a);
       font-weight: 500;
       cursor: default;
 
@@ -265,8 +265,8 @@
     @extend %row-nowrap;
     align-items: center;
     padding: 1rem;
-    border-bottom: 1px solid $athens-gray;
-    border-top: 1px solid $athens-gray;
+    border-bottom: 1px solid var(--fns-surface-sunken, #f1f1f3);
+    border-top: 1px solid var(--fns-surface-sunken, #f1f1f3);
     background-color: #f9f9f9;
   }
 
@@ -282,7 +282,7 @@
     }
 
     &__value {
-      color: $black;
+      color: var(--fns-text, #16161a);
       font-size: .85rem;
       font-weight: 500;
       white-space: nowrap;

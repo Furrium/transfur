@@ -8,7 +8,7 @@
     box-shadow: none;
     box-sizing: border-box;
     border: 1px solid $grey;
-    background-color: $white;
+    background-color: var(--fns-surface, #fff);
     padding: 0.5rem 1rem;
     margin-bottom: 1rem;
     width: 82px;

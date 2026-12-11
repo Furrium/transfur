@@ -114,7 +114,7 @@
       width: 1.5rem;
       height: 1.5rem;
       margin: 0 .5rem;
-      color: $azure-blue;
+      color: var(--fns-brand, #00a97e);
       cursor: pointer;
 
       &:hover {
@@ -134,7 +134,7 @@
       background-repeat: no-repeat;
       background-size: contain;
       background-position: center;
-      border: 1.5px solid $athens-gray;
+      border: 1.5px solid var(--fns-surface-sunken, #f1f1f3);
     }
 
     &__start {
@@ -146,7 +146,7 @@
     }
 
     &__page--active {
-      color: $black;
+      color: var(--fns-text, #16161a);
       font-weight: 500;
       cursor: default;
 

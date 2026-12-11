@@ -6,7 +6,7 @@
   &__actions { display: flex; flex-wrap: wrap; gap: .6rem; margin: 1rem 0; }
   button { @extend %btn-secondary; width: auto; padding: .65rem 1rem; }
   button:disabled { opacity: .6; cursor: wait; }
-  &__notice { border-left: 3px solid $azure-blue; padding: .6rem 1rem; background: rgba($azure-blue, .06); }
+  &__notice { border-left: 3px solid var(--fns-brand, #00a97e); padding: .6rem 1rem; background: rgb(var(--fns-brand-rgb, 0 169 126) / .06); }
   label { display: block; margin: 1rem 0; }
   input { display: block; box-sizing: border-box; width: 100%; max-width: 30rem; padding: .7rem; margin-top: .4rem; border: 1px solid $manatee-gray; border-radius: .4rem; }
   &__list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); gap: 1rem; }

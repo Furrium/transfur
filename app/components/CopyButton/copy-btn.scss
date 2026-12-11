@@ -9,8 +9,8 @@
   outline: none;
   font-size: 0.7rem;
   padding: 0.25rem 0.75rem;
-  background-color: rgba($azure-blue, 0.15);
-  color: $azure-blue;
+  background-color: rgb(var(--fns-brand-rgb, 0 169 126) / 0.15);
+  color: var(--fns-brand, #00a97e);
   font-weight: 700;
   border-radius: 0.5rem;
   cursor: pointer;
@@ -18,6 +18,6 @@
   transition: background-color 200ms ease-in-out;
 
   &:active {
-    background-color: rgba($azure-blue, 0.17);
+    background-color: rgb(var(--fns-brand-rgb, 0 169 126) / 0.17);
   }
 }

@@ -149,18 +149,18 @@
   position: absolute;
   top: calc(100% + 8px);
   right: 0;
-  box-shadow: 0 2px 4px 2px rgba($black, .1);
+  box-shadow: 0 2px 4px 2px rgb(var(--fns-text-rgb, 22 22 26) / .1);
   min-width: 10rem;
   border-radius: 1rem;
   font-size: .8rem;
-  background-color: $white;
+  background-color: var(--fns-surface, #fff);
   cursor: default;
   user-select: none;
   z-index: 500;
 
   &__balance-container {
     @extend %col-nowrap;
-    border-bottom: 1px solid rgba($black, .1);
+    border-bottom: 1px solid rgb(var(--fns-text-rgb, 22 22 26) / .1);
     padding: 1rem;
 
     &__item {
@@ -192,11 +192,11 @@
       font-weight: 500;
 
       &:hover {
-        background-color: rgba($azure-blue, .15);
+        background-color: rgb(var(--fns-brand-rgb, 0 169 126) / .15);
       }
 
       &:active {
-        background-color: rgba($azure-blue, .20);
+        background-color: rgb(var(--fns-brand-rgb, 0 169 126) / .20);
       }
     }
   }

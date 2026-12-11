@@ -80,7 +80,7 @@
     min-width: 0;
     font-size: 0.85rem;
     line-height: 1.5;
-    summary { cursor: pointer; color: $azure-blue; }
+    summary { cursor: pointer; color: var(--fns-brand, #00a97e); }
     dl { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0.6rem; }
     dd { margin: 0; overflow-wrap: anywhere; }
   }
