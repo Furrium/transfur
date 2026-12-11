@@ -9,6 +9,7 @@ import { NETWORKS } from '../../constants/networks';
 import { displayBalance, toBaseUnits, toDisplayUnits } from '../../utils/balances';
 import { translateLocale } from '../../utils/i18n';
 import { service as nodeService } from '../node/service';
+import {collectOpenedAuctions, openedThisAuction} from './openedAuctions';
 import {
   configuredUnlockMinutes,
   forgetUnlockPassphrase,
@@ -489,14 +490,12 @@ class WalletService {
 
   // The auctions this wallet started.
   //
-  // Ownership does not move while an auction runs: the output of the OPEN covenant stays with
-  // whoever paid it until the name is registered, and bidding only changes the name's value.
-  // So "the owner output is a coin I hold" is exactly "I opened this auction" for a name that
-  // is still in its auction window - including auctions I opened and have since been outbid
-  // in, which is the point of listing them.
+  // "Started" is read from the OPEN transaction, not from the name's owner output: hsd leaves
+  // owner null until the first bid and then points it at the highest bidder, so it says who is
+  // winning rather than who began. See openedAuctions.js.
   //
-  // Names the wallet only bid on carry someone else's owner output and are excluded; those are
-  // what Your Bids is for.
+  // Names this wallet only bid on never have an OPEN in its history and are excluded; those
+  // are what Your Bids is for.
   getMyAuctions = async () => {
     if (!this.name) {
       return [];
@@ -509,7 +508,13 @@ class WalletService {
     }
 
     const height = this.node.wdb.height || this.lastKnownChainHeight || 0;
-    const names = await wallet.getNames();
+    const [history, pending, names] = await Promise.all([
+      wallet.getHistory('default'),
+      wallet.getPending('default'),
+      wallet.getNames(),
+    ]);
+
+    const openedAt = collectOpenedAuctions([...history, ...pending]);
     const auctions = [];
 
     for (const ns of names) {
@@ -519,17 +524,17 @@ class WalletService {
         continue;
       }
 
-      const coin = await wallet.getCoin(ns.owner.hash, ns.owner.index);
-
-      if (!coin) {
+      // Only the open that started this auction counts, so a name that lapsed and was opened
+      // again by somebody else does not stay on the list because of an old transaction.
+      if (!openedThisAuction(openedAt.get(json.nameHash), ns.height)) {
         continue;
       }
 
       auctions.push(json);
     }
 
-    // Soonest to finish first: the ones that need a decision are at the top.
-    auctions.sort((a, b) => (b.height || 0) - (a.height || 0));
+    // Oldest open first: that one closes soonest, and it is the one with a decision in it.
+    auctions.sort((a, b) => (a.height || 0) - (b.height || 0));
 
     return auctions;
   };

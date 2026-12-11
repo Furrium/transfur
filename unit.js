@@ -94,6 +94,7 @@ require('./app/background/wallet/tests/unlockSession.spec');
 require('./app/components/UnlockSessionChip/tests/chip.spec');
 require('./app/components/Notification/tests/notification.spec');
 require('./app/pages/MyAuctions/tests/myAuctions.spec');
+require('./app/background/wallet/tests/openedAuctions.spec');
 require('./app/components/Modal/tests/modalCloseButtons.spec');
 require('./app/pages/Onboarding/ImportSeedFlow/tests/importSteps.spec');
 require('./app/utils/tests/domainStatus.spec');
