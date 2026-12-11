@@ -25,6 +25,7 @@ const PHASES = {
   (state) => ({
     auctions: state.myDomains.auctions,
     isFetching: state.myDomains.isFetchingAuctions,
+    error: state.myDomains.auctionsError,
   }),
   (dispatch) => ({
     getMyAuctions: () => dispatch(myDomainsActions.getMyAuctions()),
@@ -34,6 +35,7 @@ class MyAuctions extends Component {
   static propTypes = {
     auctions: PropTypes.array.isRequired,
     isFetching: PropTypes.bool.isRequired,
+    error: PropTypes.string.isRequired,
     getMyAuctions: PropTypes.func.isRequired,
     history: PropTypes.shape({
       push: PropTypes.func.isRequired,
@@ -122,7 +124,7 @@ class MyAuctions extends Component {
 
   render() {
     const {t} = this.context;
-    const {auctions, isFetching} = this.props;
+    const {auctions, isFetching, error} = this.props;
 
     return (
       <div className="my-auctions">
@@ -130,7 +132,11 @@ class MyAuctions extends Component {
           <h2>{t('headingMyAuctions')}</h2>
           <p>{t('myAuctionsIntro')}</p>
         </div>
-        {!isFetching && !auctions.length ? (
+        {!isFetching && error ? (
+          <div className="my-auctions__empty my-auctions__empty--error">
+            {t('myAuctionsError', error)}
+          </div>
+        ) : !isFetching && !auctions.length ? (
           <div className="my-auctions__empty">{t('myAuctionsEmpty')}</div>
         ) : (
           <Table className="my-auctions__table">

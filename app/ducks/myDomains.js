@@ -9,6 +9,7 @@ const SET_NAMES = 'app/myDomains/setNames';
 const FETCH_MY_AUCTIONS_START = 'app/myDomains/fetchMyAuctionsStart';
 const FETCH_MY_AUCTIONS_STOP = 'app/myDomains/fetchMyAuctionsStop';
 const SET_MY_AUCTIONS = 'app/myDomains/setMyAuctions';
+const SET_MY_AUCTIONS_ERROR = 'app/myDomains/setMyAuctionsError';
 
 const initialState = {
   names: {},
@@ -16,6 +17,7 @@ const initialState = {
   // Auctions this wallet opened that have not finished. Kept apart from `names`, which is
   // registered names only - sharing one collection would mean every consumer had to re-filter.
   auctions: [],
+  auctionsError: '',
   isFetchingAuctions: false,
   errorMessage: '',
 };
@@ -35,8 +37,17 @@ export const getMyAuctions = () => async (dispatch, getState) => {
   try {
     const auctions = await walletClient.getMyAuctions();
     dispatch({type: SET_MY_AUCTIONS, payload: auctions || []});
+    dispatch({type: SET_MY_AUCTIONS_ERROR, payload: ''});
   } catch (error) {
+    // An empty list and a failed read look identical to the user, and the first version of
+    // this swallowed the difference: a scan that matched nothing because it was reading the
+    // wrong object looked exactly like "you have no auctions". The message is kept so the
+    // page can say which one happened.
     dispatch({type: SET_MY_AUCTIONS, payload: []});
+    dispatch({
+      type: SET_MY_AUCTIONS_ERROR,
+      payload: (error && error.message) || String(error),
+    });
   } finally {
     dispatch({type: FETCH_MY_AUCTIONS_STOP});
   }
@@ -134,6 +145,11 @@ export default function myDomainsReducer(state = initialState, action) {
       return {
         ...state,
         auctions: payload,
+      };
+    case SET_MY_AUCTIONS_ERROR:
+      return {
+        ...state,
+        auctionsError: payload,
       };
     case SET_NAMES:
       return {

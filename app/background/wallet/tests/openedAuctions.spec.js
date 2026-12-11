@@ -17,6 +17,27 @@ const txWith = (name, {height = 100, type = rules.types.OPEN} = {}) => ({
   outputs: [{covenant: covenant(type, name)}],
 });
 
+test('history records wrap the transaction, and the wrapper is what arrives', t => {
+  // txdb.getTX returns a TXRecord: the transaction lives in .tx and the block height is on the
+  // record. Reading .outputs straight off the record matched nothing, silently, for every name.
+  const openedAt = collectOpenedAuctions([
+    {height: 55, tx: {outputs: [{covenant: covenant(rules.types.OPEN, 'alpha')}]}},
+  ]);
+
+  t.equal(openedAt.size, 1, 'a wrapped transaction is scanned');
+  t.equal(openedAt.get(rules.hashName('alpha').toString('hex')), 55, 'and the record height is used');
+  t.end();
+});
+
+test('the record height wins over a height on the transaction itself', t => {
+  const openedAt = collectOpenedAuctions([
+    {height: 10, tx: {height: 99, outputs: [{covenant: covenant(rules.types.OPEN, 'alpha')}]}},
+  ]);
+
+  t.equal(openedAt.get(rules.hashName('alpha').toString('hex')), 10, 'the record is authoritative');
+  t.end();
+});
+
 test('an OPEN records the height that started the auction', t => {
   const openedAt = collectOpenedAuctions([txWith('alpha', {height: 42})]);
 

@@ -85,6 +85,14 @@
 
   &__empty,
   &__loading {
+    // An empty list and a failed read are different sentences, and only one of them means
+    // there is nothing to do.
+    &--error {
+      border-style: solid;
+      color: #f0b429;
+      border-color: rgb(240 180 41 / 0.35);
+    }
+
     padding: 2rem 1rem;
     border: 1px dashed var(--fns-border, #e2e2e2);
     border-radius: var(--fns-radius-md, 0.5rem);

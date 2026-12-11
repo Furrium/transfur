@@ -40,6 +40,7 @@ test('a fetch starts, stores and stops', async t => {
     [
       'app/myDomains/fetchMyAuctionsStart',
       'app/myDomains/setMyAuctions',
+      'app/myDomains/setMyAuctionsError',
       'app/myDomains/fetchMyAuctionsStop',
     ],
     'the in-flight flag brackets the read',
@@ -93,6 +94,7 @@ test('a failed read leaves an empty list instead of a stuck spinner', async t =>
 
   t.deepEqual(state.auctions, [], 'no half-filled list is left behind');
   t.equal(state.isFetchingAuctions, false, 'and the flag is cleared in every case');
+  t.ok(state.auctionsError.includes('wallet locked'), 'and the reason is kept for the page to show');
   t.end();
 });
 

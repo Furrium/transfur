@@ -378,6 +378,7 @@
   "headingMyAuctions": "我发起的",
   "myAuctionsIntro": "你付了开拍费、还没有结束的拍卖。出价只改变名字的价值，不改变归属，所以即使被别人超出，这里仍然会列出。",
   "myAuctionsEmpty": "你还没有发起中的拍卖。",
+  "myAuctionsError": "读取失败：%s",
   "myAuctionsLoading": "正在读取…",
   "myAuctionsPhase": "阶段",
   "myAuctionsHighestBid": "最高出价",

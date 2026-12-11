@@ -378,6 +378,7 @@
   "headingMyAuctions": "My auctions",
   "myAuctionsIntro": "Auctions you paid to open that have not finished. Bidding changes a name's value, not who owns it, so these stay listed even after you have been outbid.",
   "myAuctionsEmpty": "You have no auctions in progress.",
+  "myAuctionsError": "Could not read your auctions: %s",
   "myAuctionsLoading": "Loading…",
   "myAuctionsPhase": "Phase",
   "myAuctionsHighestBid": "Highest bid",

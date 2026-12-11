@@ -21,12 +21,19 @@ const rules = require('hsd/lib/covenants/rules');
 export function collectOpenedAuctions(txs) {
   const openedAt = new Map();
 
-  for (const tx of txs || []) {
+  for (const record of txs || []) {
+    // The wallet's history yields TXRecord objects, which wrap the transaction in .tx and
+    // carry the block height themselves; a bare TX only appears in tests and when a caller
+    // has already unwrapped one. Reading .outputs off the record silently matched nothing.
+    const tx = record && record.tx ? record.tx : record;
+
     if (!tx || !Array.isArray(tx.outputs)) {
       continue;
     }
 
-    const height = typeof tx.height === 'number' ? tx.height : -1;
+    const height = typeof record.height === 'number'
+      ? record.height
+      : (typeof tx.height === 'number' ? tx.height : -1);
 
     for (const output of tx.outputs) {
       const covenant = output && output.covenant;
