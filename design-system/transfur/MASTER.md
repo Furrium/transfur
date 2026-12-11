@@ -47,20 +47,26 @@ Layer order: primitive → semantic → component. Components read semantic toke
 
 | Token | Light | Dark |
 |---|---|---|
-| `--fns-canvas` | `#f1f1f3` | `#080b11` |
-| `--fns-surface` | `#ffffff` | `#11161f` |
-| `--fns-surface-sunken` | `#eaeaee` | `#05080d` |
-| `--fns-surface-raised` | `#ffffff` | `#161c26` |
+| `--fns-canvas` | `#f1f1f3` | `#131313` |
+| `--fns-surface` | `#ffffff` | `#1f1f1f` |
+| `--fns-surface-sunken` | `#eaeaee` | `#0d0d0d` |
+| `--fns-surface-raised` | `#ffffff` | `#242424` |
 | `--fns-hairline` | `rgb(22 22 26 / .08)` | `rgb(255 255 255 / .08)` |
 | `--fns-border` | `#e2e2e2` | `rgb(255 255 255 / .12)` |
-| `--fns-text` | `#16161a` | `#e6edf3` |
-| `--fns-text-secondary` | `#4a4a52` | `#9aa4af` |
-| `--fns-text-muted` | `#909095` | `#7d8590` |
+| `--fns-text` | `#16161a` | `#ffffff` |
+| `--fns-text-secondary` | `#4a4a52` | `rgb(255 255 255 / .65)` |
+| `--fns-text-muted` | `#909095` | `rgb(255 255 255 / .38)` |
 | `--fns-brand` | `#00a97e` | `#5cffd0` |
 | `--fns-accent-contrast` | `#ffffff` | `#04121f` |
 | `--fns-shadow-sm/md/lg` | black, low alpha | black, deeper + top inset highlight |
 
-Radius `4/6/10/pill`; text `11/13/14/16/20/26/32`; space `0/4/8/12/16/24/32/48`.
+The dark ramp is taken from Uniswap's design system (`packages/mycelium`,
+`semantic-colors.generated.ts`): surfaces are a numbered ladder — `#131313`, `#1f1f1f`,
+`#242424` — and text is white at three alphas rather than three greys, so text and borders stay
+in step with whichever surface they land on. Borders are `rgb(255 255 255 / .12)`, their
+`surface3`. Values read from the source, not chosen by eye.
+
+Radius `2/4/6/pill`; text `11/13/14/16/20/26/32`; space `0/4/8/12/16/24/32/48`.
 
 ## Primitives
 

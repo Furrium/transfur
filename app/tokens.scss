@@ -129,23 +129,23 @@ body[data-theme='dark'],
 body[data-theme='neon'] {
   color-scheme: dark;
 
-  --fns-canvas: #0a0a0a;
-  --fns-canvas-rgb: 10 10 10;
-  --fns-surface: #171717;
-  --fns-surface-rgb: 23 23 23;
-  --fns-surface-raised: #1f1f1f;
-  --fns-surface-sunken: #050505;
+  --fns-canvas: #131313;
+  --fns-canvas-rgb: 19 19 19;
+  --fns-surface: #1f1f1f;
+  --fns-surface-rgb: 31 31 31;
+  --fns-surface-raised: #242424;
+  --fns-surface-sunken: #0d0d0d;
   --fns-overlay: rgb(0 2 6 / 0.78);
 
-  --fns-border: rgb(255 255 255 / 0.1);
+  --fns-border: rgb(255 255 255 / 0.12);
   --fns-border-rgb: 255 255 255;
-  --fns-border-strong: rgb(255 255 255 / 0.18);
+  --fns-border-strong: rgb(255 255 255 / 0.2);
 
-  --fns-text: #fafafa;
-  --fns-text-rgb: 250 250 250;
-  --fns-text-secondary: #a1a1a1;
-  --fns-text-muted: #737373;
-  --fns-text-inverse: #0a0a0a;
+  --fns-text: #ffffff;
+  --fns-text-rgb: 255 255 255;
+  --fns-text-secondary: rgb(255 255 255 / 0.65);
+  --fns-text-muted: rgb(255 255 255 / 0.38);
+  --fns-text-inverse: #131313;
 
   --fns-accent: #58a6ff;
   --fns-accent-rgb: 88 166 255;
@@ -171,7 +171,7 @@ body[data-theme='neon'] {
 
   // Depth reads as light rather than shade: on a near-black canvas a drop shadow is
   // invisible, but a faint brand-tinted rim separates a raised surface from the page.
-  --fns-hairline: rgb(255 255 255 / 0.06);
+  --fns-hairline: rgb(255 255 255 / 0.08);
   --fns-shadow-sm: 0 1px 2px rgb(0 0 0 / 0.40), inset 0 1px 0 rgb(255 255 255 / 0.03);
   --fns-shadow-md: 0 4px 14px rgb(0 0 0 / 0.48), inset 0 1px 0 rgb(255 255 255 / 0.04);
   --fns-shadow-lg: 0 24px 60px rgb(0 0 0 / 0.58), inset 0 1px 0 rgb(255 255 255 / 0.05);
