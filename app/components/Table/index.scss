@@ -4,57 +4,66 @@
   @extend %col-nowrap;
   width: 100%;
 
+  // A table is not a box. The frame, the tinted header and the rounded corners were what
+  // made every list read as a widget dropped onto a page; a header that is just text and rows
+  // separated by a hairline read as a list of things, which is what they are.
   &__header {
     @extend %row-nowrap;
-    height: 1.8rem;
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    height: 2rem;
     align-items: center;
-    background-color: var(--fns-surface-sunken, #f1f1f3);
-    border: 1px solid var(--fns-border, #e2e2e2);
+    background-color: var(--fns-canvas);
+    border-bottom: 1px solid var(--fns-border);
     box-sizing: border-box;
-    border-top-left-radius: 8px;
-    border-top-right-radius: 8px;
 
     &__item {
       flex: 1 1 auto;
-      font-size: .6rem;
+      padding-left: 0.75rem;
+      font-size: 0.6875rem;
       font-weight: 600;
+      letter-spacing: 0.06em;
       text-transform: uppercase;
-      padding-left: 1rem;
+      color: var(--fns-text-muted);
     }
 
     &__item:nth-of-type(1) {
-      padding-left: 1.5rem;
+      padding-left: 0.25rem;
     }
 
     &__item:last-of-type {
-      padding-right: 1.5rem;
+      padding-right: 0.25rem;
     }
   }
 
   &__row {
     @extend %row-nowrap;
-    min-height: 2.8rem;
+    min-height: 2.5rem;
     align-items: center;
-    border: 1px solid var(--fns-border, #e2e2e2);
-    border-top: none;
+    border-bottom: 1px solid var(--fns-hairline, var(--fns-border));
     box-sizing: border-box;
+
+    &:last-child {
+      border-bottom: none;
+    }
 
     &__item {
       flex: 1 1 auto;
+      padding-left: 0.75rem;
       font-size: .8rem;
       font-weight: 400;
-      padding-left: 1rem;
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
     }
 
     &__item:nth-of-type(1) {
-      padding-left: 1.5rem;
+      padding-left: 0.25rem;
     }
 
     &__item:last-of-type {
-      padding-right: 1.5rem;
+      padding-right: 0.25rem;
     }
   }
 }
