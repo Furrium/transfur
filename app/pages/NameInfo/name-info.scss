@@ -1,0 +1,104 @@
+@import '../../variables';
+
+// A read-only page about one name: what the chain says, and nothing that pretends to be a
+// control. It exists because the alternative was a button that led to the management screen,
+// where every control belonged to a different name.
+.name-info {
+  max-width: 46rem;
+
+  &__header {
+    margin-bottom: var(--fns-space-5, 1.5rem);
+  }
+
+  &__title {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--fns-space-2, 0.5rem);
+
+    h1 {
+      margin: 0;
+      font-size: 1.35rem;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      color: var(--fns-text, #16161a);
+      overflow-wrap: anywhere;
+    }
+  }
+
+  &__state {
+    padding: 0.15rem 0.55rem;
+    border-radius: var(--fns-radius-pill, 999px);
+    font-size: 0.7rem;
+    font-weight: 600;
+    white-space: nowrap;
+    color: var(--fns-text-muted, #909095);
+    background-color: rgb(var(--fns-text-rgb, 22 22 26) / 0.08);
+
+    &--biddingNow,
+    &--opening {
+      color: var(--fns-warning, #8a5a00);
+      background-color: var(--fns-warning-soft);
+    }
+
+    &--sold {
+      color: var(--fns-success, #0c8911);
+      background-color: var(--fns-success-soft);
+    }
+
+    &--unavailable {
+      color: var(--fns-danger, #b4231a);
+      background-color: var(--fns-danger-soft);
+    }
+  }
+
+  &__ownership {
+    margin: var(--fns-space-2, 0.5rem) 0 0;
+    font-size: 0.78rem;
+    color: var(--fns-text-muted, #909095);
+  }
+
+  // Facts, not a table: label on the left, value on the right, one hairline between rows.
+  // There are five of them and they will never be compared down a column.
+  &__facts {
+    margin: 0 0 var(--fns-space-5, 1.5rem);
+    padding: 0;
+    border-top: 1px solid var(--fns-hairline, var(--fns-border));
+  }
+
+  &__fact {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--fns-space-4, 1rem);
+    padding: 0.6rem 0;
+    border-bottom: 1px solid var(--fns-hairline, var(--fns-border));
+
+    dt {
+      font-size: 0.78rem;
+      color: var(--fns-text-muted, #909095);
+    }
+
+    dd {
+      margin: 0;
+      font-size: 0.82rem;
+      color: var(--fns-text, #16161a);
+      font-variant-numeric: tabular-nums;
+      font-family: var(--fns-font-mono, 'Roboto Mono', monospace);
+    }
+  }
+
+  &__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--fns-space-2, 0.5rem);
+  }
+
+  &__btn {
+    @extend %btn-secondary;
+
+    &--primary {
+      @extend %btn-primary;
+    }
+  }
+}

@@ -96,6 +96,7 @@ require('./app/components/Notification/tests/notification.spec');
 require('./app/pages/MyAuctions/tests/myAuctions.spec');
 require('./app/pages/AuctionBasket/tests/footerLayout.spec');
 require('./app/pages/DomainManager/tests/foreignName.spec');
+require('./app/pages/NameInfo/tests/nameInfo.spec');
 require('./app/background/wallet/tests/openedAuctions.spec');
 require('./app/components/Modal/tests/modalCloseButtons.spec');
 require('./app/pages/Onboarding/ImportSeedFlow/tests/importSteps.spec');

@@ -16,6 +16,7 @@ import Overview from '../Overview';
 import GetCoins from '../GetCoins';
 import Settings from '../Settings';
 import Auction from '../Auction';
+import NameInfo from '../NameInfo';
 import DomainManager from '../DomainManager';
 import MyDomain from '../MyDomain';
 // The five auction surfaces are composed by the Auctions page now, so only the hub is
@@ -388,6 +389,15 @@ class App extends Component {
             wallets={wallets}
             path="/domain_manager"
             render={this.routeRenderer(t('headingDomainManager'), DomainManager)}
+          />
+          <ProtectedRoute
+            isLocked={isLocked}
+            wallets={wallets}
+            // One name, read-only. It exists so that "view the details of this name" has
+            // somewhere to go that is not the management screen: a name this wallet does not
+            // hold cannot be managed, and pretending otherwise was the previous behaviour.
+            path="/name/:name"
+            render={this.routeRenderer(t('headingNameInfo'), NameInfo)}
           />
           <ProtectedRoute
             isLocked={isLocked}

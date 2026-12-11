@@ -486,7 +486,7 @@ class DomainManager extends Component {
             <button
               type="button"
               className="domain-manager__not-yours-btn domain-manager__not-yours-btn--primary"
-              onClick={() => this.props.history.push(`/domain/${name}`)}
+              onClick={() => this.props.history.push(`/name/${name}`)}
             >
               {t('domainNotYoursOpen')}
             </button>
