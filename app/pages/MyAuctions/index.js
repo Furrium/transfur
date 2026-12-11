@@ -36,14 +36,15 @@ export const AUCTION_COLUMNS = [
   {key: 'select', label: '', width: '2.6rem', grow: 0, shrink: 0},
   {key: 'name', label: 'domain', width: undefined, grow: 1, shrink: 1},
   {key: 'phase', label: 'myAuctionsPhase', width: '9rem', grow: 0, shrink: 0},
-  {key: 'highest', label: 'myAuctionsHighestBid', width: '10rem', grow: 0, shrink: 0},
-  {key: 'remaining', label: 'myAuctionsRemaining', width: '13rem', grow: 0, shrink: 0},
+  {key: 'highest', label: 'myAuctionsHighestBid', width: '10rem', grow: 0, shrink: 0, align: 'right', numeric: true},
+  {key: 'remaining', label: 'myAuctionsRemaining', width: '13rem', grow: 0, shrink: 0, align: 'right'},
 ];
 
 const columnProps = column => ({
   width: column.width,
   grow: column.grow,
   shrink: column.shrink,
+  align: column.align,
 });
 
 // Auctions this wallet opened and that have not finished.
@@ -231,7 +232,7 @@ class MyAuctions extends Component {
           {t(phase.label)}
         </span>
       </TableItem>,
-      <TableItem key="highest" {...columnProps(AUCTION_COLUMNS[3])}>
+      <TableItem key="highest" {...columnProps(AUCTION_COLUMNS[3])} numeric>
         <span className="my-auctions__amount">
           {`${+displayBalance(auction.highest || 0)} HNS`}
         </span>

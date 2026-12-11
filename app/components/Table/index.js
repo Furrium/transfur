@@ -28,22 +28,27 @@ export class HeaderItem extends Component {
     shrink: PropTypes.number,
     grow: PropTypes.number,
     width: PropTypes.string,
+    align: PropTypes.oneOf(['left', 'right', 'center']),
+    className: PropTypes.string,
   };
 
   render() {
     const {
       shrink,
       grow,
-      width
+      width,
+      align,
+      className,
     } = this.props;
 
     return (
       <div
-        className="table__header__item"
+        className={classNames('table__header__item', className)}
         style={{
           flexShrink: shrink,
           flexGrow: grow,
           width: width,
+          textAlign: align,
         }}
       >
         {this.props.children}
@@ -87,26 +92,36 @@ export class TableItem extends Component {
     shrink: PropTypes.number,
     grow: PropTypes.number,
     width: PropTypes.string,
+    align: PropTypes.oneOf(['left', 'right', 'center']),
+    numeric: PropTypes.bool,
   };
 
   static defaultProps = {
     className: '',
+    numeric: false,
   };
 
   render() {
     const {
       shrink,
       grow,
-      width
+      width,
+      align,
+      numeric,
     } = this.props;
 
     return (
       <div
-        className={`table__row__item ${this.props.className}`}
+        className={classNames(
+          'table__row__item',
+          {'table__row__item--numeric': numeric},
+          this.props.className,
+        )}
         style={{
           flexShrink: shrink,
           flexGrow: grow,
           width: width,
+          textAlign: align,
         }}
       >
         {this.props.children}

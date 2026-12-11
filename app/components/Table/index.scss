@@ -1,69 +1,106 @@
 @import '../../variables.scss';
 
+// A list, not a grid of boxes.
+//
+// The original was a bordered table with a tinted, rounded header: the shape you get when a
+// database view is the starting point. What makes a list read as designed is not a border but
+// four rules that hold everywhere: one column of text that owns the left edge, numbers in a
+// mono face so digits stack, one hairline between rows and nothing else, and a header quiet
+// enough that the data is what you see first.
 .table {
   @extend %col-nowrap;
   width: 100%;
+  // Amounts, heights and counts are read down a column, so the digits have to sit in the same
+  // place on every row even when the values have different digit counts.
+  font-variant-numeric: tabular-nums;
 
-  // A table is not a box. The frame, the tinted header and the rounded corners were what
-  // made every list read as a widget dropped onto a page; a header that is just text and rows
-  // separated by a hairline read as a list of things, which is what they are.
   &__header {
     @extend %row-nowrap;
     position: sticky;
     top: 0;
-    z-index: 1;
-    height: 2rem;
+    z-index: 2;
+    height: 2.25rem;
     align-items: center;
+    box-sizing: border-box;
     background-color: var(--fns-canvas);
     border-bottom: 1px solid var(--fns-border);
-    box-sizing: border-box;
 
     &__item {
       flex: 1 1 auto;
-      padding-left: 0.75rem;
+      min-width: 0;
+      // Interior gutters only: the first and last cells sit flush with the page, so the table
+      // aligns with the text above it instead of being inset from it.
+      padding: 0 0.75rem;
       font-size: 0.6875rem;
       font-weight: 600;
-      letter-spacing: 0.06em;
+      letter-spacing: 0.08em;
       text-transform: uppercase;
       color: var(--fns-text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     &__item:nth-of-type(1) {
-      padding-left: 0.25rem;
+      padding-left: 0;
     }
 
     &__item:last-of-type {
-      padding-right: 0.25rem;
+      padding-right: 0;
     }
   }
 
   &__row {
     @extend %row-nowrap;
-    min-height: 2.5rem;
+    min-height: 2.75rem;
     align-items: center;
-    border-bottom: 1px solid var(--fns-hairline, var(--fns-border));
     box-sizing: border-box;
+    border-bottom: 1px solid var(--fns-hairline, var(--fns-border));
+    transition: background-color var(--fns-motion-fast, 140ms) var(--fns-motion-ease-out, ease);
+
+    &:hover {
+      background-color: rgb(var(--fns-text-rgb, 22 22 26) / 0.035);
+    }
 
     &:last-child {
       border-bottom: none;
     }
 
+    // A row that opens something has to look openable, and has to be findable with the
+    // keyboard, since the whole row is the target.
+    &[role='link'] {
+      cursor: pointer;
+    }
+
+    &:focus-visible {
+      outline: none;
+      box-shadow: inset 2px 0 0 var(--fns-brand, #00a97e);
+    }
+
     &__item {
       flex: 1 1 auto;
-      padding-left: 0.75rem;
-      font-size: .8rem;
-      font-weight: 400;
+      min-width: 0;
+      padding: 0 0.75rem;
+      font-size: 0.82rem;
+      color: var(--fns-text);
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
     }
 
     &__item:nth-of-type(1) {
-      padding-left: 0.25rem;
+      padding-left: 0;
     }
 
     &__item:last-of-type {
-      padding-right: 0.25rem;
+      padding-right: 0;
+    }
+
+    &__item--numeric {
+      font-family: var(--fns-font-mono, 'Roboto Mono', monospace);
+      font-variant-numeric: tabular-nums;
+      text-align: right;
+      color: var(--fns-text);
     }
   }
 }
