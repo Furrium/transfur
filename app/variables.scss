@@ -67,197 +67,160 @@ $school-bus-yellow: #ffe000;
 // It now draws from the brand token, with the accent-contrast token for the label.
 // The compiler-time values remain as fallbacks for the first paint, before the token
 // block applies.
+// Primary action. One per screen, solid brand, and square enough to read as a control on an
+// instrument rather than a call to action on a landing page. It does not lift and it does not
+// glow: a control belongs to the surface it is drawn on, and a coloured halo is what made the
+// old one feel like consumer hardware.
 %btn-primary {
-  border: 1px solid var(--fns-brand, #00a97e);
-  padding: 0.6875rem 1rem;
-  font-size: 0.875rem;
-  outline: none;
+  appearance: none;
+  box-sizing: border-box;
+  min-height: var(--fns-control-height, 2rem);
+  padding: 0.4rem 0.9rem;
+  border: 1px solid transparent;
+  border-radius: var(--fns-radius-md, 4px);
   background-color: var(--fns-brand, #00a97e);
-  // The dark themes use light mint, so the label has to be dark to stay legible;
-  // white-on-mint was the reason the old rule needed a fixed $white.
   color: var(--fns-accent-contrast, #ffffff);
-  // Pill, matching the landing page's wizard-cta and the reference language's
-  // "one pill primary action"; 0.5rem corners were the last square-cornered control.
-  border-radius: var(--fns-radius-pill, 999px);
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 600;
+  line-height: 1.2;
+  outline: none;
   cursor: pointer;
-  font-weight: 500;
-  // Lift is the point of the feedback: a brightness flip alone reads as a flicker,
-  // because nothing moves and nothing casts light. Transform and shadow both
-  // interpolate, so the state change is a movement rather than a swap.
-  // The easing overshoots very slightly, which makes the button feel pressed-in
-  // rather than snapped to a new colour.
-  transition:
-    transform var(--fns-motion-fast, 140ms) var(--fns-motion-ease-out, ease),
-    box-shadow var(--fns-motion-fast, 140ms) var(--fns-motion-ease-out, ease),
-    filter var(--fns-motion-base, 220ms) var(--fns-motion-ease-out, ease),
-    background-color var(--fns-motion-fast, 140ms) var(--fns-motion-ease-out, ease),
-    border-color var(--fns-motion-fast, 140ms) var(--fns-motion-ease-out, ease);
   user-select: none;
-  will-change: transform;
-  transform: translateY(0) scale(1);
+  transition:
+    background-color var(--fns-motion-fast, 140ms) var(--fns-motion-ease-out, ease),
+    border-color var(--fns-motion-fast, 140ms) var(--fns-motion-ease-out, ease),
+    filter var(--fns-motion-fast, 140ms) var(--fns-motion-ease-out, ease);
 
-  // Brighten and darken the brand colour itself rather than shifting hue: a lighter
-  // blue was the specific complaint, and any fixed hover colour would fight the theme.
-  &:focus {
-    border-color: var(--fns-brand, #00a97e);
-    background-color: var(--fns-brand, #00a97e);
+  &:hover:not(:disabled) {
+    filter: brightness(1.07);
+  }
+
+  &:active:not(:disabled) {
+    filter: brightness(0.94);
+  }
+
+  &:focus-visible {
     box-shadow: var(--fns-focus-ring, 0 0 0 3px rgb(92 255 208 / 0.35));
   }
 
-  &:hover:not(:disabled) {
-    border-color: var(--fns-brand, #00a97e);
-    background-color: var(--fns-brand, #00a97e);
-    filter: brightness(1.05);
-    // A brand-tinted halo, not a grey drop shadow: on a near-black canvas a black
-    // shadow is invisible, so the glow is what reads as "raised".
-    box-shadow: var(--fns-glow-accent, 0 0 12px rgb(92 255 208 / 0.45));
-    transform: translateY(-1px) scale(1.015);
-  }
-
-  // Press goes back down and slightly smaller than rest, so the click has somewhere
-  // to go after the hover raised it.
-  &:active:not(:disabled) {
-    border-color: var(--fns-brand, #00a97e);
-    background-color: var(--fns-brand, #00a97e);
-    filter: brightness(0.96);
-    box-shadow: none;
-    transform: translateY(0) scale(0.985);
-    transition-duration: var(--fns-motion-instant, 90ms);
-  }
-
   &:disabled {
-    border: 1px solid transparent;
-    background-color: var(--fns-brand, #00a97e);
-    color: var(--fns-accent-contrast, #ffffff);
     opacity: 0.4;
     cursor: default;
   }
 }
 
+// Secondary stays neutral. The accent belongs to the primary action and to the current
+// location; a screen where every outlined control is brand-coloured has no accent left to
+// point at anything.
 %btn-secondary {
-  border: 1px solid rgb(var(--fns-brand-rgb, 0 169 126) / 0.4);
-  padding: 0.75rem 1rem;
-  font-size: 0.9rem;
-  outline: none;
+  appearance: none;
+  box-sizing: border-box;
+  min-height: var(--fns-control-height, 2rem);
+  padding: 0.4rem 0.9rem;
+  border: 1px solid var(--fns-border, #e2e2e2);
+  border-radius: var(--fns-radius-md, 4px);
   background-color: transparent;
-  // Token colour, not $azure-blue: the brand is mint on the dark theme and the fixed
-  // swatch kept every outlined button on the light-theme green.
-  color: var(--fns-brand, #00a97e);
-  border-radius: var(--fns-radius-pill, 999px);
-  cursor: pointer;
+  color: var(--fns-text, #16161a);
+  font: inherit;
+  font-size: 0.8rem;
   font-weight: 500;
+  line-height: 1.2;
+  outline: none;
+  cursor: pointer;
   transition:
     background-color var(--fns-motion-fast, 140ms) var(--fns-motion-ease-out, ease),
     border-color var(--fns-motion-fast, 140ms) var(--fns-motion-ease-out, ease),
     color var(--fns-motion-fast, 140ms) var(--fns-motion-ease-out, ease);
 
-  // Was rgba($white, 0.5) on every state: a milky fill that only worked on a light
-  // canvas. The states now step through the brand tint instead.
-  &:focus,
-  &:hover {
-    border-color: var(--fns-brand, #00a97e);
-    background-color: rgb(var(--fns-brand-rgb, 0 169 126) / 0.12);
-    color: var(--fns-brand, #00a97e);
+  &:hover:not(:disabled) {
+    background-color: rgb(var(--fns-text-rgb, 22 22 26) / 0.06);
+    border-color: var(--fns-text-muted, #909095);
   }
 
-  &:active {
-    border-color: var(--fns-brand, #00a97e);
-    background-color: rgb(var(--fns-brand-rgb, 0 169 126) / 0.2);
-    color: var(--fns-brand, #00a97e);
-    box-shadow: none;
+  &:active:not(:disabled) {
+    background-color: rgb(var(--fns-text-rgb, 22 22 26) / 0.1);
+  }
+
+  &:focus-visible {
+    box-shadow: var(--fns-focus-ring, 0 0 0 3px rgb(92 255 208 / 0.35));
   }
 
   &:disabled {
-    border-color: var(--fns-border, #e2e2e2);
+    border-color: var(--fns-hairline, #e2e2e2);
     color: var(--fns-text-muted, #909095);
+    opacity: 0.6;
     cursor: default;
   }
 }
 
+// A panel is a raised surface: one step of luminance and one hairline. It needs no drop
+// shadow to be seen, and on a near-black canvas a black shadow is invisible anyway.
 %panel {
-  background-color: $white;
-  border: 1px solid rgba($black, 0.15);
-  box-shadow: 0 2px 2px 1px rgba($black, 0.1);
-  border-radius: 0.5rem;
+  background-color: var(--fns-surface, #fff);
+  border: 1px solid var(--fns-hairline, #e2e2e2);
+  border-radius: var(--fns-radius-lg, 6px);
 }
 
+// Fields are sunken: they read as a hole in the surface rather than a tile on it. The border
+// doubles as the focus ring's seat, so the field does not change colour to show focus.
 %box-input {
-  box-shadow: 0 0 0 1.25px $athens-gray;
-  background-color: $athens-gray;
-  padding: 0.6rem 0.75rem;
-  border-radius: 0.25rem;
-  font-size: 0.85rem;
-  outline: none;
+  box-sizing: border-box;
   width: 6rem;
-  transition: 200ms ease-in-out;
+  padding: 0.4rem 0.6rem;
+  border: 1px solid var(--fns-hairline, #e2e2e2);
+  border-radius: var(--fns-radius-sm, 2px);
+  background-color: var(--fns-surface-sunken, #f1f1f3);
+  color: var(--fns-text, #16161a);
+  font-size: 0.82rem;
+  outline: none;
+  transition:
+    border-color var(--fns-motion-fast, 140ms) var(--fns-motion-ease-out, ease),
+    box-shadow var(--fns-motion-fast, 140ms) var(--fns-motion-ease-out, ease);
 
-  &::-webkit-input-placeholder {
-    font-weight: 300;
-    color: rgba($black, 0.1);
+  &::placeholder {
+    color: var(--fns-text-muted, #909095);
+    font-weight: 400;
   }
 
+  &:focus,
   &:focus-within {
-    box-shadow: 0 0 0 1.25px rgba($azure-blue, 0.6);
+    border-color: var(--fns-brand, #00a97e);
+    box-shadow: var(--fns-focus-ring, 0 0 0 3px rgb(92 255 208 / 0.35));
   }
 
   input {
-    outline: none;
     flex: 1 1 auto;
     width: 0;
-    font-size: 0.85rem;
     border: none;
-    background-color: $athens-gray;
+    outline: none;
+    background-color: transparent;
+    color: inherit;
+    font-size: 0.82rem;
 
-    &::-webkit-input-placeholder {
+    &::placeholder {
+      color: var(--fns-text-muted, #909095);
       font-weight: 400;
-      color: rgba($black, 0.4);
     }
   }
 }
 
+// Same field, second name: the two were written out twice and drifted. Extending keeps them
+// one definition.
 %box-input-secondary {
-  box-shadow: 0 0 0 1.25px $athens-gray;
-  background-color: $athens-gray;
-  padding: 0.6rem 0.75rem;
-  border-radius: 0.25rem;
-  font-size: 0.85rem;
-  outline: none;
-  width: 6rem;
-  transition: 200ms ease-in-out;
-
-  &::-webkit-input-placeholder {
-    font-weight: 300;
-    color: rgba($black, 0.1);
-  }
-
-  &:focus-within {
-    box-shadow: 0 0 0 1.25px rgba($azure-blue, 0.6);
-  }
-
-  input {
-    outline: none;
-    flex: 1 1 auto;
-    width: 0;
-    font-size: 0.85rem;
-    border: none;
-    background-color: $athens-gray;
-
-    &::-webkit-input-placeholder {
-      font-weight: 400;
-      color: rgba($black, 0.4);
-    }
-  }
+  @extend %box-input;
 }
 
 %info-header {
-  box-shadow: 0 1px 0 0 rgba($black, .1);
+  border-bottom: 1px solid var(--fns-hairline, #e2e2e2);
   margin-top: 2.5rem;
 }
 
 %info-title {
-  font-size: 1rem;
-  font-weight: 500;
-  padding: 1rem 0;
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--fns-text, #16161a);
+  padding: 0.85rem 0;
 }
 
 /*
