@@ -487,6 +487,53 @@ class WalletService {
     return wallet.getNames();
   };
 
+  // The auctions this wallet started.
+  //
+  // Ownership does not move while an auction runs: the output of the OPEN covenant stays with
+  // whoever paid it until the name is registered, and bidding only changes the name's value.
+  // So "the owner output is a coin I hold" is exactly "I opened this auction" for a name that
+  // is still in its auction window - including auctions I opened and have since been outbid
+  // in, which is the point of listing them.
+  //
+  // Names the wallet only bid on carry someone else's owner output and are excluded; those are
+  // what Your Bids is for.
+  getMyAuctions = async () => {
+    if (!this.name) {
+      return [];
+    }
+
+    const wallet = await this.node.wdb.get(this.name);
+
+    if (!wallet) {
+      return [];
+    }
+
+    const height = this.node.wdb.height || this.lastKnownChainHeight || 0;
+    const names = await wallet.getNames();
+    const auctions = [];
+
+    for (const ns of names) {
+      const json = ns.getJSON(height, this.network);
+
+      if (json.state !== 'OPENING' && json.state !== 'BIDDING' && json.state !== 'REVEAL') {
+        continue;
+      }
+
+      const coin = await wallet.getCoin(ns.owner.hash, ns.owner.index);
+
+      if (!coin) {
+        continue;
+      }
+
+      auctions.push(json);
+    }
+
+    // Soonest to finish first: the ones that need a decision are at the top.
+    auctions.sort((a, b) => (b.height || 0) - (a.height || 0));
+
+    return auctions;
+  };
+
   getPublicKey = async (address) => {
     const wallet = await this.node.wdb.get(this.name);
     return wallet.getKey(address);
@@ -3963,6 +4010,7 @@ const methods = {
   lock: service.lock,
   unlock: service.unlock,
   isLocked: service.isLocked,
+  getMyAuctions: service.getMyAuctions,
   getUnlockSession: service.getUnlockSession,
   getUnlockSessionStatus: service.getUnlockSessionStatus,
   addSharedKey: service.addSharedKey,

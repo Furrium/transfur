@@ -7,6 +7,7 @@ import AuctionBasket from '../AuctionBasket';
 import OpenBasket from '../OpenBasket';
 import Watching from '../Watching';
 import Expiring from '../Expiring';
+import MyAuctions from '../MyAuctions';
 import './auctions.scss';
 
 // These five surfaces used to be five sidebar entries competing for the same attention,
@@ -23,7 +24,10 @@ import './auctions.scss';
 // match.params.filterType from the router context and ignores any match prop it is handed.
 // Registering /auctions/bids/:filterType? means the context match carries the filter, so
 // the component works inside the tab without being modified.
+// "Mine" leads: an auction you opened and have not decided about is the most time-sensitive
+// thing on this page, and it had no surface at all before.
 const TABS = [
+  {id: 'mine', path: '/auctions/mine', label: 'headingMyAuctions', Component: MyAuctions},
   {id: 'bids', path: '/auctions/bids', label: 'headingYourBids', Component: YourBids},
   {id: 'basket', path: '/auctions/basket', label: 'headingAuctionBasket', Component: AuctionBasket},
   {id: 'open-basket', path: '/auctions/open-basket', label: 'headingOpenBasket', Component: OpenBasket},

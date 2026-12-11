@@ -6,10 +6,17 @@ const FETCH_MY_NAMES_STOP = 'app/myDomains/fetchMyNamesStop';
 const ADD_NAME = 'app/myDomains/addName';
 const ADD_NAMES = 'app/myDomains/addNames';
 const SET_NAMES = 'app/myDomains/setNames';
+const FETCH_MY_AUCTIONS_START = 'app/myDomains/fetchMyAuctionsStart';
+const FETCH_MY_AUCTIONS_STOP = 'app/myDomains/fetchMyAuctionsStop';
+const SET_MY_AUCTIONS = 'app/myDomains/setMyAuctions';
 
 const initialState = {
   names: {},
   isFetching: false,
+  // Auctions this wallet opened that have not finished. Kept apart from `names`, which is
+  // registered names only - sharing one collection would mean every consumer had to re-filter.
+  auctions: [],
+  isFetchingAuctions: false,
   errorMessage: '',
 };
 
@@ -17,6 +24,23 @@ export const setNames = (names = {}) => ({
   type: SET_NAMES,
   payload: names,
 });
+
+export const getMyAuctions = () => async (dispatch, getState) => {
+  if (getState().myDomains.isFetchingAuctions) {
+    return;
+  }
+
+  dispatch({type: FETCH_MY_AUCTIONS_START});
+
+  try {
+    const auctions = await walletClient.getMyAuctions();
+    dispatch({type: SET_MY_AUCTIONS, payload: auctions || []});
+  } catch (error) {
+    dispatch({type: SET_MY_AUCTIONS, payload: []});
+  } finally {
+    dispatch({type: FETCH_MY_AUCTIONS_STOP});
+  }
+};
 
 export const getMyNames = () => async (dispatch, getState) => {
   const {
@@ -96,6 +120,21 @@ export default function myDomainsReducer(state = initialState, action) {
           isFetching: false,
           errorMessage: '',
         };
+    case FETCH_MY_AUCTIONS_START:
+      return {
+        ...state,
+        isFetchingAuctions: true,
+      };
+    case FETCH_MY_AUCTIONS_STOP:
+      return {
+        ...state,
+        isFetchingAuctions: false,
+      };
+    case SET_MY_AUCTIONS:
+      return {
+        ...state,
+        auctions: payload,
+      };
     case SET_NAMES:
       return {
         ...state,

@@ -1,0 +1,95 @@
+@import '../../variables';
+
+// The list reads like the other auction views, so it uses the same table shell and the same
+// quiet type. The only thing it adds is a phase badge, because "which countdown am I looking
+// at" is the question this page exists to answer.
+.my-auctions {
+  &__intro {
+    margin-bottom: 1.25rem;
+
+    h2 {
+      margin: 0 0 0.35rem;
+      font-size: 1.15rem;
+      font-weight: 600;
+      color: var(--fns-text, #16161a);
+    }
+
+    p {
+      margin: 0;
+      max-width: 60ch;
+      font-size: 0.8rem;
+      line-height: 1.5;
+      color: var(--fns-text-muted, #7d8590);
+    }
+  }
+
+  &__name {
+    appearance: none;
+    padding: 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    font-weight: 600;
+    color: var(--fns-text, #16161a);
+    text-align: left;
+    cursor: pointer;
+
+    &:hover {
+      color: var(--fns-brand, #00a97e);
+      text-decoration: underline;
+    }
+
+    &:focus-visible {
+      outline: none;
+      border-radius: var(--fns-radius-sm, 4px);
+      box-shadow: var(--fns-focus-ring, 0 0 0 3px rgb(92 255 208 / 0.35));
+    }
+  }
+
+  &__phase {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.15rem 0.5rem;
+    border-radius: var(--fns-radius-pill, 999px);
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+
+    &--opening {
+      color: #f0b429;
+      background-color: rgb(240 180 41 / 0.12);
+    }
+
+    &--bidding {
+      color: var(--fns-brand, #00a97e);
+      background-color: rgb(var(--fns-brand-rgb, 0 169 126) / 0.12);
+    }
+
+    &--reveal {
+      color: #7aa2ff;
+      background-color: rgb(122 162 255 / 0.14);
+    }
+  }
+
+  &__amount {
+    font-family: 'Roboto Mono', monospace;
+    font-variant-numeric: tabular-nums;
+    color: var(--fns-text, #16161a);
+  }
+
+  &__remaining {
+    font-size: 0.78rem;
+    color: var(--fns-text-secondary, #4a4a52);
+  }
+
+  &__empty,
+  &__loading {
+    padding: 2rem 1rem;
+    border: 1px dashed var(--fns-border, #e2e2e2);
+    border-radius: var(--fns-radius-md, 0.5rem);
+    font-size: 0.82rem;
+    color: var(--fns-text-muted, #7d8590);
+    text-align: center;
+  }
+}

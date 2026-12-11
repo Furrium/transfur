@@ -318,6 +318,12 @@ class App extends Component {
           <ProtectedRoute
             isLocked={isLocked}
             wallets={wallets}
+            path="/auctions/mine"
+            render={this.routeRenderer(t('headingAuctions'), Auctions)}
+          />
+          <ProtectedRoute
+            isLocked={isLocked}
+            wallets={wallets}
             path="/auctions"
             render={this.routeRenderer(t('headingAuctions'), Auctions)}
           />
