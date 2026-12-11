@@ -15,13 +15,14 @@
 // shell sets the same properties at equal specificity, and which of them won would otherwise
 // depend on stylesheet order.
 .modal__wrapper.success_modal {
-  width: 360px;
+  width: 22rem;
   max-width: 100%;
   box-sizing: border-box;
-  padding: 1.75rem 1.5rem 1.5rem;
+  padding: 1.1rem 1.25rem 1.15rem;
   background-color: var(--fns-surface, #fff);
   color: var(--fns-text, #16161a);
-  text-align: center;
+  // Left aligned: it is a card in the corner now, not a panel in the middle of the screen.
+  text-align: left;
 }
 
 .success_modal {
@@ -34,10 +35,19 @@
 
   // The supplied icon is drawn white. Masking it lets it take the brand colour instead, which
   // is what keeps it visible on a light surface.
+  // The mark and the headline share a row, which is how a corner result is read: what
+  // happened, then the numbers it happened to.
+  &__header {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    margin-bottom: 0.85rem;
+  }
+
   &__success_icon {
-    width: 2.5rem;
-    height: 2.5rem;
-    margin-bottom: 0.7rem;
+    flex: 0 0 auto;
+    width: 1.5rem;
+    height: 1.5rem;
     background-color: var(--fns-brand, #00a97e);
     -webkit-mask-image: url("../../assets/images/check-circle-white.svg");
     mask-image: url("../../assets/images/check-circle-white.svg");
@@ -50,15 +60,14 @@
   }
 
   &__headline__title {
-    font-size: 1.25rem;
-    line-height: 1.5;
+    font-size: 1.05rem;
+    line-height: 1.4;
     font-weight: 600;
     color: var(--fns-brand, #00a97e);
-    margin-bottom: 1.1rem;
   }
 
   &__description {
-    font-size: 0.7rem;
+    font-size: 0.68rem;
     line-height: 1.6;
     font-weight: 500;
     letter-spacing: 0.06em;

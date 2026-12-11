@@ -6,6 +6,11 @@ import { connect } from 'react-redux';
 import { clear } from '../../ducks/notifications'
 import { I18nContext } from '../../utils/i18n';
 
+// Must stay in step with `fns-toast-out` in notification.scss. The element is removed by the
+// store, not by anything here, so the leave has to finish before clear is dispatched.
+const LEAVE_MS = 150;
+const AUTO_DISMISS_MS = 7000;
+
 @connect(
   (state) => ({
     message: state.notifications.message,
@@ -28,30 +33,51 @@ export default class Notification extends Component {
     explorer: PropTypes.object.isRequired
   };
 
-  el = null;
+  state = {leaving: false};
 
-  componentDidUpdate() {
-    if (!this.el) {
-      return;
+  componentDidMount() {
+    if (this.props.message) {
+      this.arm();
     }
-
-    if (!this.props.message) {
-      return;
-    }
-
-    setTimeout(() => (this.el.style.transform = 'translateY(60px)'), 0);
-    this.timeout = setTimeout(this.clear, 7000);
   }
 
-  clear = () => {
-    if (this.timeout) {
-      clearTimeout(this.timeout);
+  componentDidUpdate(prevProps) {
+    // The timer belongs to the message, not to every re-render of the app around it: the old
+    // version re-armed on any update, so a busy screen kept a notification up indefinitely.
+    if (prevProps.message !== this.props.message) {
+      this.disarm();
+
+      if (this.props.message) {
+        this.setState({leaving: false});
+        this.arm();
+      }
+    }
+  }
+
+  componentWillUnmount() {
+    this.disarm();
+  }
+
+  arm = () => {
+    this.disarm();
+    this.dismissTimer = setTimeout(this.beginLeave, AUTO_DISMISS_MS);
+  };
+
+  disarm = () => {
+    clearTimeout(this.dismissTimer);
+    clearTimeout(this.leaveTimer);
+  };
+
+  // Both the timer and the close button end the same way: play the retraction, then let the
+  // store remove it. Clearing first would take the element away mid-animation.
+  beginLeave = () => {
+    if (this.state.leaving) {
+      return;
     }
 
-    if (this.el && this.el.style) {
-      this.el.style.transform = 'translateY(calc(-100% - 8px))';
-      this.timeout = setTimeout(() => this.props.clear(), 150);
-    }
+    this.disarm();
+    this.setState({leaving: true});
+    this.leaveTimer = setTimeout(() => this.props.clear(), LEAVE_MS);
   };
 
   render() {
@@ -59,20 +85,23 @@ export default class Notification extends Component {
       return null;
     }
 
-    const name = c('notification', `notification--${this.props.type}`);
+    const name = c(
+      'notification',
+      `notification--${this.props.type}`,
+      {'notification--leaving': this.state.leaving},
+    );
     const { t } = this.context;
 
     return (
       <div
         aria-live={this.props.type === 'error' ? 'assertive' : 'polite'}
         className={name}
-        ref={(ref) => (this.el = ref)}
         role={this.props.type === 'error' ? 'alert' : 'status'}
       >
         <button
           aria-label={t('notificationDismiss')}
           className="notification__close"
-          onClick={this.clear}
+          onClick={this.beginLeave}
           type="button"
         />
         <div className="notification__message">{this.renderMessage()}</div>

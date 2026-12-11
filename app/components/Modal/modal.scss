@@ -161,3 +161,70 @@
     animation-delay: 0ms !important;
   }
 }
+
+// ---------------------------------------------------------------- corner placement
+// A dialog that reports a result does not need the window taken away from the user: it needs
+// to be noticed and then got out of the way. The scrim is dropped, the overlay stops taking
+// input so the app behind stays usable, and the panel keeps its own input and the exit
+// animation it already had.
+.modal__overlay--corner {
+  padding: 1.25rem;
+  background-color: transparent;
+  pointer-events: none;
+  overflow: visible;
+  animation: none;
+
+  @supports (backdrop-filter: blur(1px)) {
+    backdrop-filter: none;
+  }
+  @supports (-webkit-backdrop-filter: blur(1px)) {
+    -webkit-backdrop-filter: none;
+  }
+}
+
+.modal__wrapper--corner {
+  pointer-events: auto;
+  margin: auto 0 0 auto;
+  animation: fns-corner-rise-in var(--fns-motion-base, 220ms) var(--fns-motion-ease-out, ease-out) both;
+
+  // It is focused on open so Escape reaches it; a focus ring around a result panel would be
+  // noise, and the panel is the only thing that can be focused there anyway.
+  &:focus,
+  &:focus-visible {
+    outline: none;
+  }
+}
+
+.modal__overlay--corner[data-closing='true'] {
+  animation: none;
+
+  .modal__wrapper {
+    animation: fns-corner-rise-out var(--fns-motion-fast, 140ms) var(--fns-motion-ease-out, ease-out) both;
+  }
+}
+
+// It leaves towards the edge it came from, so the pair reads as sliding out of the window and
+// back into it rather than as a fade in place.
+@keyframes fns-corner-rise-in {
+  from {
+    opacity: 0;
+    transform: translateX(1.5rem) translateY(0.35rem) scale(0.98);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes fns-corner-rise-out {
+  from {
+    opacity: 1;
+    transform: none;
+  }
+
+  to {
+    opacity: 0;
+    transform: translateX(1.5rem) scale(0.98);
+  }
+}

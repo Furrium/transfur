@@ -1,50 +1,75 @@
 @import "../../variables";
 
+// A result that already happened is not something to interrupt the top of the window with.
+// It arrives in the corner, slides in from the edge it lives on, and retracts the same way.
+//
+// The entrance used to be driven by writing `style.transform` from the component, which meant
+// the element had to be mounted before it could start, the exit was a bare translate with no
+// fade, and there was no way to express "reduced motion" without the component knowing about
+// it. It is two animations on a class now.
 .notification {
   position: fixed;
   box-sizing: border-box;
-  width: auto;
-  max-width: 28rem;
+  right: 1.25rem;
+  bottom: 1.25rem;
+  z-index: var(--fns-z-overlay, 100);
+  width: min(26rem, calc(100vw - 2.5rem));
   max-height: calc(100vh - 5rem);
-  box-shadow: 0 8px 24px rgba(0,0,0,0.22);
-  padding: 1rem 3rem 1rem 1.25rem;
-  z-index: 50;
-  left: 1rem;
-  right: 1rem;
-  top: 0;
-  margin: 0 auto;
-  border-radius: .5rem;
+  padding: 0.9rem 2.75rem 0.9rem 1rem;
+  border-radius: var(--fns-radius-md, 0.5rem);
   overflow-x: hidden;
   overflow-y: auto;
-  transform: translateY(calc(-100% - 8px));
-  transition: transform 180ms ease-out;
-  background: rgba($athens-gray, .96);
-  color: $black;
-  font-size: .875rem;
+  background-color: var(--fns-surface, #f5f5f7);
+  color: var(--fns-text, #16161a);
+  border: 1px solid var(--fns-border, transparent);
+  box-shadow: var(--fns-shadow-lg, 0 16px 40px rgb(16 24 40 / 0.16));
+  font-size: 0.85rem;
   line-height: 1.45;
+  animation: fns-toast-in var(--fns-motion-base, 220ms) var(--fns-motion-ease-out, ease-out) both;
+
+  &--leaving {
+    animation: fns-toast-out var(--fns-motion-fast, 140ms) var(--fns-motion-ease-out, ease-out) both;
+  }
 
   &--success {
-    border-left: 4px solid $success-green;
+    border-left: 3px solid var(--fns-success, #2f9e44);
   }
 
   &--error {
-    border-left: 4px solid $orange-red;
+    border-left: 3px solid var(--fns-danger, #f85149);
   }
 
   &__close {
     appearance: none;
     position: absolute;
-    top: 1rem;
-    right: 1rem;
+    top: 0.65rem;
+    right: 0.65rem;
+    width: 1.5rem;
+    height: 1.5rem;
     padding: 0;
     border: 0;
+    border-radius: var(--fns-radius-pill, 999px);
     background-color: transparent;
     background-image: url(../../assets/images/x-gray.svg);
-    width: 1rem;
-    height: 1rem;
-    background-size: contain;
+    background-size: 0.7rem 0.7rem;
+    background-position: center;
     background-repeat: no-repeat;
     cursor: pointer;
+    opacity: 0.6;
+    transition:
+      opacity var(--fns-motion-fast, 140ms) var(--fns-motion-ease-out, ease-out),
+      background-color var(--fns-motion-fast, 140ms) var(--fns-motion-ease-out, ease-out);
+
+    &:hover {
+      opacity: 1;
+      background-color: rgb(var(--fns-text-rgb, 22 22 26) / 0.08);
+    }
+
+    &:focus-visible {
+      outline: none;
+      opacity: 1;
+      box-shadow: var(--fns-focus-ring, 0 0 0 3px rgb(92 255 208 / 0.35));
+    }
   }
 
   &__message {
@@ -66,43 +91,73 @@
   }
 
   &__issue-wrapper {
-    margin-top: 1rem;
-    font-size: .75rem;
+    margin-top: 0.75rem;
+    font-size: 0.72rem;
 
     &__title {
-      font-weight: 300;
+      font-weight: 400;
+      color: var(--fns-text-muted, #909095);
     }
 
     &__action {
       @extend %link;
 
-      margin-top: .25rem;
+      margin-top: 0.25rem;
     }
   }
+}
 
+// Enters from the edge it sits on, and leaves the same way - a corner result should read as
+// sliding out of the window, not as fading in place.
+@keyframes fns-toast-in {
+  from {
+    opacity: 0;
+    transform: translateX(1.5rem) translateY(0.35rem) scale(0.98);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes fns-toast-out {
+  from {
+    opacity: 1;
+    transform: none;
+  }
+
+  to {
+    opacity: 0;
+    transform: translateX(1.5rem) scale(0.98);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .notification {
+    animation-duration: 1ms;
+    animation-delay: 0ms;
+
+    &--leaving {
+      animation-duration: 1ms;
+      animation-delay: 0ms;
+    }
+  }
 }
 
 body.bob-theme-dark {
   .notification {
-    background: rgba(21, 27, 35, 0.96);
-    border: 1px solid rgba(255, 255, 255, 0.12);
-    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.35);
+    background-color: rgb(21 27 35 / 0.98);
+    border-color: rgb(255 255 255 / 0.12);
+    box-shadow: 0 16px 40px rgb(0 0 0 / 0.45);
     color: #e6edf3;
-
-    &--success {
-      border-left: 4px solid $success-green;
-    }
-
-    &--error {
-      border-left: 4px solid $orange-red;
-    }
 
     &__tx-link {
       color: #58a6ff;
     }
 
     &__issue-wrapper__title {
-      color: #c9d1d9;
+      color: #9aa4af;
     }
   }
 }

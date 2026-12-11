@@ -48,6 +48,7 @@ class SuccessModal extends Component {
           this.modal = element;
         }}
         className={`success_modal ${className}`}
+        placement="corner"
         onClose={onClose}
       >
         <button
@@ -57,8 +58,10 @@ class SuccessModal extends Component {
           onClick={this.requestClose}
         />
         <div className="success_modal__headline">
-          <div className="success_modal__success_icon" />
-          <div className="success_modal__headline__title">{t('bidPlaced')}</div>
+          <div className="success_modal__header">
+            <div className="success_modal__success_icon" />
+            <div className="success_modal__headline__title">{t('bidPlaced')}</div>
+          </div>
           <div className="success_modal__description">{t('yourBid')}</div>
           <div className="success_modal__value">{`${bidAmount} HNS`}</div>
           <div className="success_modal__description">{t('lockup')}</div>

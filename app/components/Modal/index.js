@@ -19,17 +19,28 @@ class Modal extends Component {
     // Escape. IdleModal is the one that needs this: it used to pass an empty onClose,
     // which meant the scrim looked clickable and did nothing.
     dismissible: PropTypes.bool,
+    // "corner" is for dialogs that report a result. They float in the bottom-right without a
+    // scrim, so the app behind them stays usable; anything the user has to answer stays
+    // "center", where it can hold their attention.
+    placement: PropTypes.oneOf(['center', 'corner']),
   };
 
   static defaultProps = {
     className: '',
     dismissible: true,
+    placement: 'center',
   };
 
   state = {closing: false};
 
   componentDidMount() {
     this.mounted = true;
+
+    // A corner panel has no scrim to catch a click or a key, so it takes focus itself. That is
+    // what keeps Escape working now that nothing behind it is blocked.
+    if (this.props.placement === 'corner' && this.wrapperRef) {
+      this.wrapperRef.focus();
+    }
   }
 
   componentWillUnmount() {
@@ -63,7 +74,8 @@ class Modal extends Component {
   };
 
   onOverlayClick = () => {
-    if (!this.props.dismissible) {
+    // A corner panel has no scrim to click; the overlay around it does not take input.
+    if (!this.props.dismissible || this.props.placement === 'corner') {
       return;
     }
 
@@ -88,17 +100,26 @@ class Modal extends Component {
   };
 
   render() {
-    const { className, children } = this.props;
+    const { className, children, placement } = this.props;
+    const corner = placement === 'corner';
 
     return ReactDOM.createPortal(
       <div
-        className="modal__overlay"
+        className={corner ? 'modal__overlay modal__overlay--corner' : 'modal__overlay'}
         data-closing={this.state.closing ? 'true' : undefined}
         onClick={this.onOverlayClick}
         onKeyDown={this.onOverlayKeyDown}
         role="presentation"
       >
-        <div className={`modal__wrapper ${className}`} onClick={e => e.stopPropagation()}>
+        <div
+          ref={element => {
+            this.wrapperRef = element;
+          }}
+          className={corner ? `modal__wrapper ${className} modal__wrapper--corner` : `modal__wrapper ${className}`}
+          tabIndex={corner ? -1 : undefined}
+          onKeyDown={corner ? this.onOverlayKeyDown : undefined}
+          onClick={e => e.stopPropagation()}
+        >
           {children}
         </div>
       </div>,
