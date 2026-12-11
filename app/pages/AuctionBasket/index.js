@@ -87,6 +87,7 @@ export class AuctionBasket extends Component {
     savedDraft: null,
     splitSize: 10,
     showSplit: false,
+    showMore: false,
     step: 'edit', // edit | review
     checking: false,
     submissionPhase: 'idle',
@@ -104,6 +105,7 @@ export class AuctionBasket extends Component {
 
   componentDidMount() {
     this._mounted = true;
+    document.addEventListener('mousedown', this.onDocumentMouseDown, true);
     analytics.screenView('Auction Basket');
     this.loadSavedDraft();
     if (this.props.order.length) {
@@ -113,6 +115,7 @@ export class AuctionBasket extends Component {
 
   componentWillUnmount() {
     this._mounted = false;
+    document.removeEventListener('mousedown', this.onDocumentMouseDown, true);
     if (['checking', 'rescanning', 'building', 'reviewing', 'signing'].includes(this.state.submissionPhase)) {
       this.submissionRunId += 1;
       this.submissionAbortController?.abort();
@@ -1061,73 +1064,154 @@ export class AuctionBasket extends Component {
         {step === 'edit' ? this.renderEdit() : this.renderReview()}
 
         {!!order.length && step === 'edit' && (
-          <div className="auction-basket__footer-actions">
-            <button
-              type="button"
-              className="auction-basket__btn auction-basket__btn--secondary"
-              onClick={this.refreshStatuses}
-              disabled={this.state.checking}
-            >
-              {this.state.checking ? t('loading') : t('basketRefreshStatus')}
-            </button>
-            <button
-              type="button"
-              className="auction-basket__btn auction-basket__btn--secondary"
-              onClick={this.removeNonBidding}
-              disabled={this.state.checking}
-            >
-              {t('basketKeepBiddingOnly')}
-            </button>
-            <button
-              type="button"
-              className="auction-basket__btn auction-basket__btn--secondary"
-              onClick={this.applyAmountsToBidding}
-            >
-              {t('basketApplyAmounts')}
-            </button>
-            <button
-              type="button"
-              className="auction-basket__btn auction-basket__btn--secondary"
-              onClick={this.removeEmptyAmountRows}
-            >
-              {t('basketRemoveEmpty')}
-            </button>
-            <button
-              type="button"
-              className="auction-basket__btn auction-basket__btn--danger"
-              onClick={this.onClearBasket}
-              disabled={this.state.broadcastUncertain || this.isSubmissionActive() || this._submitRunning}
-            >
-              {t('basketClear')}
-            </button>
-            <button type="button" className="auction-basket__btn auction-basket__btn--secondary" onClick={this.copyBasket}>
-              {t('basketCopy')}
-            </button>
-            <button type="button" className="auction-basket__btn auction-basket__btn--secondary" onClick={this.exportBasketCSV}>
-              {t('basketExportCSV')}
-            </button>
-            <button
-              type="button"
-              className="auction-basket__btn auction-basket__btn--secondary"
-              onClick={() => this.setState({showSplit: !this.state.showSplit})}
-            >
-              {t('basketSplit')}
-            </button>
-            <button
-              type="button"
-              className="auction-basket__btn"
-              onClick={this.goReview}
-              disabled={!this.canReview() || this.state.checking}
-            >
-              {t('basketReview')}
-            </button>
+          <div className="auction-basket__footer">
+            {/* Everything that edits the list is one quiet row; the destructive and
+                occasional actions live behind a menu so they stop competing with the two
+                things this screen is actually for: setting amounts and reviewing them. */}
+            <div className="auction-basket__footer-tools">
+              <button
+                type="button"
+                className="auction-basket__link"
+                onClick={this.refreshStatuses}
+                disabled={this.state.checking}
+              >
+                {this.state.checking ? t('loading') : t('basketRefreshStatus')}
+              </button>
+              <button
+                type="button"
+                className="auction-basket__link"
+                onClick={this.applyAmountsToBidding}
+              >
+                {t('basketApplyAmounts')}
+              </button>
+              <button
+                type="button"
+                className="auction-basket__link"
+                onClick={this.removeEmptyAmountRows}
+              >
+                {t('basketRemoveEmpty')}
+              </button>
+              <button
+                type="button"
+                className="auction-basket__link"
+                onClick={this.removeNonBidding}
+                disabled={this.state.checking}
+              >
+                {t('basketKeepBiddingOnly')}
+              </button>
+            </div>
+            <div className="auction-basket__footer-primary">
+              <div
+                className="auction-basket__more"
+                ref={element => {
+                  this.moreRef = element;
+                }}
+              >
+                <button
+                  type="button"
+                  className="auction-basket__btn auction-basket__btn--secondary"
+                  aria-haspopup="true"
+                  aria-expanded={this.state.showMore}
+                  onClick={this.toggleMore}
+                >
+                  {t('basketMoreActions')}
+                </button>
+                {this.state.showMore && (
+                  <div
+                    className="auction-basket__more-menu"
+                    role="menu"
+                    onKeyDown={event => {
+                      if (event.key === 'Escape') {
+                        event.stopPropagation();
+                        this.closeMore();
+                      }
+                    }}
+                  >
+                    <button
+                      type="button"
+                      role="menuitem"
+                      className="auction-basket__more-item"
+                      onClick={() => {
+                        this.closeMore();
+                        this.copyBasket();
+                      }}
+                    >
+                      {t('basketCopy')}
+                    </button>
+                    <button
+                      type="button"
+                      role="menuitem"
+                      className="auction-basket__more-item"
+                      onClick={() => {
+                        this.closeMore();
+                        this.exportBasketCSV();
+                      }}
+                    >
+                      {t('basketExportCSV')}
+                    </button>
+                    <button
+                      type="button"
+                      role="menuitem"
+                      className="auction-basket__more-item"
+                      onClick={() => {
+                        this.closeMore();
+                        this.setState(state => ({showSplit: !state.showSplit}));
+                      }}
+                    >
+                      {t('basketSplit')}
+                    </button>
+                    <button
+                      type="button"
+                      role="menuitem"
+                      className="auction-basket__more-item auction-basket__more-item--danger"
+                      onClick={() => {
+                        this.closeMore();
+                        this.onClearBasket();
+                      }}
+                      disabled={this.state.broadcastUncertain || this.isSubmissionActive() || this._submitRunning}
+                    >
+                      {t('basketClear')}
+                    </button>
+                  </div>
+                )}
+              </div>
+              <button
+                type="button"
+                className="auction-basket__btn"
+                onClick={this.goReview}
+                disabled={!this.canReview() || this.state.checking}
+              >
+                {t('basketReview')}
+              </button>
+            </div>
           </div>
         )}
-
         {!!order.length && step === 'edit' && this.state.showSplit && this.renderSplitBatches()}
       </div>
     );
   }
+
+  // A menu that stays open after a click elsewhere reads as stuck, so it closes on the next
+  // press that is not inside it, and on Escape.
+  onDocumentMouseDown = event => {
+    if (!this.state.showMore) {
+      return;
+    }
+
+    if (this.moreRef && this.moreRef.contains(event.target)) {
+      return;
+    }
+
+    this.setState({showMore: false});
+  };
+
+  toggleMore = () => this.setState(state => ({showMore: !state.showMore}));
+
+  closeMore = () => {
+    if (this.state.showMore) {
+      this.setState({showMore: false});
+    }
+  };
 
   renderEdit() {
     const { t } = this.context;

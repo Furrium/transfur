@@ -321,6 +321,7 @@
   "basketRefreshStatus": "刷新状态",
   "basketClear": "清空竞价篮",
   "basketReview": "核对竞价篮",
+  "basketMoreActions": "更多操作",
   "basketReviewTitle": "核对并提交",
   "basketReviewHelp": "一笔交易将为以下所有域名出价。",
   "basketNamesCount": "域名数",
