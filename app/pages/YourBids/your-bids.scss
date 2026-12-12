@@ -276,3 +276,39 @@ body.bob-theme-dark {
     margin-left: .5rem;
   }
 }
+
+// The current highest, with the one thing the reader needs from it: whether their own bid is
+// still ahead of it. The amount is mono so the column can be read down.
+.bid-highest {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.4rem;
+
+  &__amount {
+    font-family: var(--fns-font-mono, 'Roboto Mono', monospace);
+    font-variant-numeric: tabular-nums;
+    color: var(--fns-text, #16161a);
+  }
+
+  &__note {
+    font-size: 0.68rem;
+    font-style: normal;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+  }
+
+  &--leading &__note {
+    color: var(--fns-success, #0c8911);
+  }
+
+  &--outbid &__note {
+    color: var(--fns-danger, #b4231a);
+  }
+
+  &--sealed,
+  &--none {
+    font-size: 0.75rem;
+    color: var(--fns-text-muted, #909095);
+  }
+}

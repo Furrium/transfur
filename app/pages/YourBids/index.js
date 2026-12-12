@@ -3,6 +3,7 @@ import { withRouter } from 'react-router';
 import { connect } from 'react-redux';
 import PropTypes from 'prop-types';
 import BidStatus from './BidStatus';
+import BidHighest from './BidHighest';
 import BidTimeLeft from './BidTimeLeft';
 import BidAction from './BidAction';
 import { HeaderItem, HeaderRow, Table, TableItem, TableRow } from '../../components/Table';
@@ -499,6 +500,7 @@ class YourBids extends Component {
           <TableItem>{formatName(bid.name)}</TableItem>
           <TableItem><BidTimeLeft name={bid.name} /></TableItem>
           <TableItem>{`${+displayBalance(bid.value)} HNS`}</TableItem>
+          <TableItem><BidHighest name={bid.name} myBid={bid.value} /></TableItem>
           <TableItem><BidAction name={bid.name} /></TableItem>
         </TableRow>
       );
@@ -554,6 +556,7 @@ class Header extends Component {
         <HeaderItem>{t('domain')}</HeaderItem>
         <HeaderItem>{t('timeLeft')}</HeaderItem>
         <HeaderItem>{t('yourBid')}</HeaderItem>
+        <HeaderItem>{t('currentHighest')}</HeaderItem>
         <HeaderItem />
       </HeaderRow>
     )
