@@ -81,3 +81,20 @@ export function openedThisAuction(openHeight, nameHeight) {
 
   return openHeight === -1 || openHeight === nameHeight;
 }
+
+// During bidding the winner is unknown but the money is not: every BID covenant locks its
+// amount in an output, so the highest locked amount is public the moment the bid is mined.
+// It is the closest honest answer to "what does this name cost right now" before reveal.
+export const highestLocked = (bids) => {
+  let top = 0;
+
+  for (const bid of bids || []) {
+    const value = Number(bid && bid.value) || 0;
+
+    if (value > top) {
+      top = value;
+    }
+  }
+
+  return top;
+};

@@ -1,5 +1,5 @@
 import test from 'tape';
-import {bidStanding} from '../BidHighest';
+import {bidStanding, highestLocked} from '../BidHighest';
 
 // The bids table only ever showed this wallet's own amount, so "am I still winning" could not
 // be answered from it. These are the four answers the new column can give.
@@ -35,5 +35,14 @@ test('amounts are compared as numbers, not as text', t => {
 test('a bid of zero never claims the lead over a real one', t => {
   t.equal(bidStanding(500, 0), 'outbid');
   t.equal(bidStanding(500, undefined), 'outbid');
+  t.end();
+});
+
+test('the bids table reads the same locked amount out of the auction', t => {
+  // Two copies of this exist - one where the list is built in the main process, one where the
+  // bids table reads an auction directly - so both are pinned to the same rule.
+  t.equal(highestLocked([{value: 10}, {value: 30}]), 30);
+  t.equal(highestLocked([]), 0);
+  t.equal(highestLocked(null), 0);
   t.end();
 });

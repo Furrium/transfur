@@ -1190,6 +1190,8 @@
   "currentHighest": "当前最高",
   "bidSealed": "未揭示",
   "bidSealedHint": "竞价期间出价不公开，要到揭示期结束后才能看到最高出价。",
+  "bidLocked": "已锁定",
+  "lockedBidHint": "竞价期间出价金额在链上可见，这是当前最高的一笔；中标结果要到揭示期结束才确定。",
   "bidLeading": "领先",
   "bidOutbid": "被超过",
   "yourBids": "我的出价",

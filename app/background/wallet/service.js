@@ -9,7 +9,7 @@ import { NETWORKS } from '../../constants/networks';
 import { displayBalance, toBaseUnits, toDisplayUnits } from '../../utils/balances';
 import { translateLocale } from '../../utils/i18n';
 import { service as nodeService } from '../node/service';
-import {collectOpenedAuctions, openedThisAuction} from './openedAuctions';
+import {collectOpenedAuctions, highestLocked, openedThisAuction} from './openedAuctions';
 import {
   configuredUnlockMinutes,
   forgetUnlockPassphrase,
@@ -528,6 +528,19 @@ class WalletService {
       // again by somebody else does not stay on the list because of an old transaction.
       if (!openedThisAuction(openedAt.get(json.nameHash), ns.height)) {
         continue;
+      }
+
+      // While bidding is open, the name state's highest is zero because nobody has revealed.
+      // The bids themselves are public - each one locked its amount in an output - so the
+      // highest locked amount is fetched and reported alongside, and the page can show a real
+      // number instead of claiming the name is worth nothing.
+      if (json.state === 'BIDDING') {
+        try {
+          const auction = await this._executeRPC('getauctioninfo', [json.name]);
+          json.highestLocked = highestLocked(auction && auction.bids);
+        } catch (error) {
+          json.highestLocked = null;
+        }
       }
 
       auctions.push(json);

@@ -258,12 +258,18 @@ class MyAuctions extends Component {
       </TableItem>,
       <TableItem key="highest" {...columnProps(AUCTION_COLUMNS[3])}>
         {auction.state === 'BIDDING' ? (
-          <span
-            className="my-auctions__sealed"
-            title={t('bidSealedHint')}
-          >
-            {t('bidSealed')}
-          </span>
+          auction.highestLocked == null ? (
+            <span
+              className="my-auctions__sealed"
+              title={t('bidSealedHint')}
+            >
+              {t('bidSealed')}
+            </span>
+          ) : (
+            <span className="my-auctions__amount" title={t('lockedBidHint')}>
+              {`${+displayBalance(auction.highestLocked)} HNS`}
+            </span>
+          )
         ) : (
           <span className="my-auctions__amount">
             {`${+displayBalance(auction.highest || 0)} HNS`}

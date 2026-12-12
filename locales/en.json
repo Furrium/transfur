@@ -1190,6 +1190,8 @@
   "currentHighest": "Current highest",
   "bidSealed": "Sealed",
   "bidSealedHint": "Bids are sealed while bidding is open. The highest bid only appears once the reveal period has closed.",
+  "bidLocked": "Locked",
+  "lockedBidHint": "Bid amounts are visible on-chain while bidding is open; this is the highest one so far. The winner is only decided when the reveal period closes.",
   "bidLeading": "Leading",
   "bidOutbid": "Outbid",
   "yourBids": "Your Bids",

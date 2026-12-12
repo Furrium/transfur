@@ -1,5 +1,5 @@
 import test from 'tape';
-import {collectOpenedAuctions, openedThisAuction} from '../openedAuctions';
+import {collectOpenedAuctions, highestLocked, openedThisAuction} from '../openedAuctions';
 
 const rules = require('hsd/lib/covenants/rules');
 
@@ -116,5 +116,16 @@ test('the open has to belong to the auction that is running now', t => {
   t.equal(openedThisAuction(-1, 200), true, 'an unmined open is the current attempt');
   t.equal(openedThisAuction(undefined, 100), false, 'never opened, never listed');
   t.equal(openedThisAuction(null, 100), false, 'and null is not a height');
+  t.end();
+});
+
+test('the highest locked amount is public while the winner is not', t => {
+  // Bids are sealed only in the sense that the winner is undecided: every BID covenant locks
+  // its amount in an output, so the money on the table is visible from the first mined bid.
+  t.equal(highestLocked([{value: 100}, {value: 250}, {value: 75}]), 250, 'the largest lockup');
+  t.equal(highestLocked([{value: '400'}]), 400, 'amounts arrive as strings');
+  t.equal(highestLocked([]), 0, 'no bids, no money');
+  t.equal(highestLocked(undefined), 0, 'and no auction is not a crash');
+  t.equal(highestLocked([{}, {value: null}, {value: 50}]), 50, 'malformed entries are skipped');
   t.end();
 });

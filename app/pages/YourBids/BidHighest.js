@@ -28,6 +28,22 @@ export const bidStanding = (highest, myBid) => {
   return 'outbid';
 };
 
+// During bidding the winner is unknown but the money is not: each BID covenant locks its
+// amount in an output, so the highest locked amount is public as soon as the bid is mined.
+export const highestLocked = bids => {
+  let top = 0;
+
+  for (const bid of bids || []) {
+    const value = Number(bid && bid.value) || 0;
+
+    if (value > top) {
+      top = value;
+    }
+  }
+
+  return top;
+};
+
 // What the name is worth right now, next to what this wallet put in.
 //
 // The bids table only ever showed your own amount, so the one question the page exists to
@@ -45,6 +61,8 @@ class BidHighest extends Component {
 
   static contextType = I18nContext;
 
+  state = {locked: null};
+
   componentDidMount() {
     this.refresh();
   }
@@ -58,9 +76,17 @@ class BidHighest extends Component {
   // Throttled like the status dot: a reorg or a burst of blocks should not fan out into a
   // request per row per block.
   refresh = throttle(() => {
-    if (this.props.name) {
-      this.props.fetchName();
+    if (!this.props.name) {
+      return;
     }
+
+    this.props.fetchName();
+
+    // The name state has no bids on it; the auction does. One extra call per name, throttled
+    // with everything else to one per ten seconds.
+    this.props.getAuctionInfo(this.props.name)
+      .then(info => this.setState({locked: highestLocked(info && info.bids)}))
+      .catch(() => this.setState({locked: null}));
   }, 10 * 1000, {leading: true, trailing: true});
 
   render() {
@@ -68,12 +94,21 @@ class BidHighest extends Component {
     const {domain, myBid} = this.props;
     const info = (domain && domain.info) || {};
 
-    // Bids are sealed until the reveal period opens. A zero here would state that nobody has
-    // bid, which is not the same thing as nobody having shown their hand.
+    // The winner is sealed until reveal, but the locked amount is not: it is the sum of money
+    // already committed, and the closest honest answer to "what does this name cost now".
     if (isBidding(domain)) {
+      if (this.state.locked == null) {
+        return (
+          <span className="bid-highest bid-highest--sealed" title={t('bidSealedHint')}>
+            {t('bidSealed')}
+          </span>
+        );
+      }
+
       return (
-        <span className="bid-highest bid-highest--sealed" title={t('bidSealedHint')}>
-          {t('bidSealed')}
+        <span className="bid-highest" title={t('lockedBidHint')}>
+          <span className="bid-highest__amount">{`${+displayBalance(this.state.locked)} HNS`}</span>
+          <em className="bid-highest__note bid-highest__note--locked">{t('bidLocked')}</em>
         </span>
       );
     }
@@ -103,5 +138,6 @@ export default connect(
   }),
   (dispatch, ownProps) => ({
     fetchName: () => dispatch(namesActions.fetchName(ownProps.name, true)),
+    getAuctionInfo: (name) => dispatch(namesActions.getAuctionInfo(name)),
   }),
 )(BidHighest);
