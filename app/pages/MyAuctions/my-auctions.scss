@@ -148,6 +148,11 @@
     }
   }
 
+  &__sealed {
+    font-size: 0.72rem;
+    color: var(--fns-text-muted, #909095);
+  }
+
   &__amount {
     font-family: 'Roboto Mono', monospace;
     font-variant-numeric: tabular-nums;

@@ -9,6 +9,7 @@ import {showError, showSuccess} from '../../ducks/notifications';
 import {formatNameOnly} from '../../utils/nameHelpers';
 import {displayBalance} from '../../utils/balances';
 import {I18nContext} from '../../utils/i18n';
+import throttle from 'lodash.throttle';
 import './my-auctions.scss';
 
 // Where an in-auction name belongs: the auction page, which carries the bid panel and the
@@ -63,6 +64,9 @@ const PHASES = {
     auctions: state.myDomains.auctions,
     isFetching: state.myDomains.isFetchingAuctions,
     error: state.myDomains.auctionsError,
+    // The page draws the current highest bid, which only changes when a block counts it, so
+    // the chain height is the refresh signal - not a timer.
+    height: state.node.chain.height,
   }),
   (dispatch) => ({
     getMyAuctions: () => dispatch(myDomainsActions.getMyAuctions()),
@@ -76,6 +80,7 @@ class MyAuctions extends Component {
     auctions: PropTypes.array.isRequired,
     isFetching: PropTypes.bool.isRequired,
     error: PropTypes.string.isRequired,
+    height: PropTypes.number,
     getMyAuctions: PropTypes.func.isRequired,
     addNamesToBasket: PropTypes.func.isRequired,
     showSuccess: PropTypes.func.isRequired,
@@ -93,7 +98,27 @@ class MyAuctions extends Component {
 
   componentDidMount() {
     this.props.getMyAuctions();
+    window.addEventListener('focus', this.refreshNow);
   }
+
+  componentDidUpdate(prevProps) {
+    if (this.props.height !== prevProps.height) {
+      this.refreshNow();
+    }
+  }
+
+  componentWillUnmount() {
+    window.removeEventListener('focus', this.refreshNow);
+    this.refreshNow.cancel();
+  }
+
+  // Once per block, and once more whenever the window is brought back: a wallet left open
+  // overnight should not show yesterday's bids until something else happens.
+  refreshNow = throttle(() => {
+    if (!this.props.isFetching) {
+      this.props.getMyAuctions();
+    }
+  }, 10 * 1000, {leading: true, trailing: true});
 
   componentDidUpdate() {
     // Partial selection is not expressible with an attribute, only with the property.
@@ -232,9 +257,18 @@ class MyAuctions extends Component {
         </span>
       </TableItem>,
       <TableItem key="highest" {...columnProps(AUCTION_COLUMNS[3])}>
-        <span className="my-auctions__amount">
-          {`${+displayBalance(auction.highest || 0)} HNS`}
-        </span>
+        {auction.state === 'BIDDING' ? (
+          <span
+            className="my-auctions__sealed"
+            title={t('bidSealedHint')}
+          >
+            {t('bidSealed')}
+          </span>
+        ) : (
+          <span className="my-auctions__amount">
+            {`${+displayBalance(auction.highest || 0)} HNS`}
+          </span>
+        )}
       </TableItem>,
       <TableItem key="remaining" {...columnProps(AUCTION_COLUMNS[4])}>
         <span className="my-auctions__remaining">{this.remainingLabel(auction)}</span>
