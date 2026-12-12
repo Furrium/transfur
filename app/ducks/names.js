@@ -105,6 +105,12 @@ function staleWalletRequestError() {
   return error;
 }
 
+// The auction's own bids, which the name state does not carry. A list that wants to show the
+// money committed to a name while bidding is open needs these; getNameInfo cannot answer it.
+export const fetchAuctionInfo = (name) => async () => {
+  return walletClient.getAuctionInfo(name);
+};
+
 export const getNameInfo = (name, options = {}) => (dispatch, getState) => {
   const wallet = getState().wallet;
   const generation = wallet.requestGeneration || 0;

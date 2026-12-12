@@ -57,6 +57,7 @@ class BidHighest extends Component {
     domain: PropTypes.object,
     height: PropTypes.number,
     fetchName: PropTypes.func.isRequired,
+    fetchAuctionInfo: PropTypes.func.isRequired,
   };
 
   static contextType = I18nContext;
@@ -64,7 +65,13 @@ class BidHighest extends Component {
   state = {locked: null};
 
   componentDidMount() {
+    this.mounted = true;
     this.refresh();
+  }
+
+  componentWillUnmount() {
+    this.mounted = false;
+    this.refresh.cancel();
   }
 
   componentDidUpdate(prevProps) {
@@ -75,19 +82,30 @@ class BidHighest extends Component {
 
   // Throttled like the status dot: a reorg or a burst of blocks should not fan out into a
   // request per row per block.
+  // Everything here is best-effort. This runs from componentDidMount, so anything that throws
+  // synchronously takes the whole React tree down with it and leaves a black window: a
+  // missing action did exactly that once.
   refresh = throttle(() => {
-    if (!this.props.name) {
+    const {name, fetchName, fetchAuctionInfo} = this.props;
+
+    if (!name) {
       return;
     }
 
-    this.props.fetchName();
+    try {
+      fetchName();
 
-    // The name state has no bids on it; the auction does. One extra call per name, throttled
-    // with everything else to one per ten seconds.
-    this.props.getAuctionInfo(this.props.name)
-      .then(info => this.setState({locked: highestLocked(info && info.bids)}))
-      .catch(() => this.setState({locked: null}));
+      // The name state has no bids on it; the auction does. One extra call per name, throttled
+      // with everything else to one per ten seconds.
+      Promise.resolve(fetchAuctionInfo(name))
+        .then(info => this.alive() && this.setState({locked: highestLocked(info && info.bids)}))
+        .catch(() => this.alive() && this.setState({locked: null}));
+    } catch (error) {
+      this.setState({locked: null});
+    }
   }, 10 * 1000, {leading: true, trailing: true});
+
+  alive = () => !!this.mounted;
 
   render() {
     const {t} = this.context;
@@ -138,6 +156,6 @@ export default connect(
   }),
   (dispatch, ownProps) => ({
     fetchName: () => dispatch(namesActions.fetchName(ownProps.name, true)),
-    getAuctionInfo: (name) => dispatch(namesActions.getAuctionInfo(name)),
+    fetchAuctionInfo: (name) => dispatch(namesActions.fetchAuctionInfo(name)),
   }),
 )(BidHighest);
